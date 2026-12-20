@@ -1,6 +1,6 @@
 # AGENTS.md — POS
 
-Point of sale for a small shop: catalog, sales, inventory and a daily report. Portfolio project, built spec-first with DDD.
+Baratazo: point of sale for a single-branch electronics shop. Portfolio project, built spec-first with DDD. The business is defined in `docs/spec/`; start with `00-alcance.md` and `glosario.md`, then the spec of the context you touch. Names in code follow the glossary (Spanish). Money is integer céntimos, timezone America/Lima.
 
 ## Stack
 
@@ -14,7 +14,7 @@ TypeScript (strict) on Node 24, PostgreSQL, pnpm. Tests with Vitest. Use the `po
 ## Method
 
 1. Spec first: every feature has a file in `docs/spec/` with acceptance criteria before code exists.
-2. Domain first: one folder per bounded context in `src/` (`catalogo`, `ventas`, `inventario`). `Venta` is the aggregate root of `ventas`.
+2. Domain first: one folder per bounded context in `src/` (`identidad`, `catalogo`, `inventario`, `clientes`, `descuentos`, `caja`, `ventas`, `auditoria`, `reportes`). `Venta` is the aggregate root of `ventas`. Each context has `dominio/`, `aplicacion/` and `infraestructura/`; `dominio/` never imports infrastructure.
 3. A context never imports another context's internals. Cross-context use goes through its `index.ts`.
 4. Tests come before implementation. A task is finished only when `pnpm check` passes and, for UI, the flow was exercised in the browser with Playwright.
 
