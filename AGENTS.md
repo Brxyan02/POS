@@ -1,0 +1,40 @@
+# AGENTS.md — POS
+
+Point of sale for a small shop: catalog, sales, inventory and a daily report. Portfolio project, built spec-first with DDD.
+
+## Stack
+
+TypeScript (strict) on Node 24, PostgreSQL, pnpm. Tests with Vitest. Use the `postgres-patterns` and `api-design` skills for SQL and REST work.
+
+## Commands
+
+- `pnpm check` runs typecheck, lint, tests and secret scan. Run it before saying any task is done.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm secrets`, `pnpm audit`.
+
+## Method
+
+1. Spec first: every feature has a file in `docs/spec/` with acceptance criteria before code exists.
+2. Domain first: one folder per bounded context in `src/` (`catalogo`, `ventas`, `inventario`). `Venta` is the aggregate root of `ventas`.
+3. A context never imports another context's internals. Cross-context use goes through its `index.ts`.
+4. Tests come before implementation. A task is finished only when `pnpm check` passes and, for UI, the flow was exercised in the browser with Playwright.
+
+## Code rules (enforced by the linter, not optional)
+
+- No comments of any kind. Rename or extract until the code explains itself. Only `eslint-` and `@ts-` directives are tolerated, and `@ts-` is itself banned by lint.
+- No `any`, no `console`, no `eval`.
+- Validate every external input at the boundary. SQL always parameterized.
+
+## Secrets and sensitive data
+
+- Never read, print, edit or commit `.env*` files (only `.env.example`, with empty values).
+- Never put credentials, tokens or real customer data in code, tests, fixtures or logs.
+- Commit messages must not describe vulnerabilities, exploits or security details. Say what changed, not why it was dangerous.
+
+## Git workflow
+
+- `main` is protected by hooks: never commit or push to it. Merge through a pull request.
+- Small change: work on the current non-main branch.
+- Large change (a new bounded context, a schema migration, a cross-cutting refactor): first `git switch -c feat/<context>-<topic>`.
+- Branch prefixes: `feat/`, `fix/`, `chore/`, `docs/`. Commits follow Conventional Commits, header up to 72 characters.
+- Never use `--no-verify`, never force push, never reset away work without asking.
+- `/ship` is the only path to commit and push: it verifies, reviews security, then commits and pushes the current branch.
