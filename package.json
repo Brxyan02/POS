@@ -13,7 +13,7 @@
     "secrets": "secretlint --no-glob $(git ls-files)",
     "audit": "pnpm audit --audit-level=high",
     "check": "pnpm typecheck && pnpm lint && pnpm test && pnpm secrets",
-    "prepare": "lefthook install"
+    "prepare": "[ -n \"$CI\" ] || lefthook install"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
@@ -27,5 +27,6 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.76.0",
     "vitest": "^5.1.2"
-  }
+  },
+  "packageManager": "pnpm@11.19.0"
 }
