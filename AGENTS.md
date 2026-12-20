@@ -10,6 +10,9 @@ TypeScript (strict) on Node 24, PostgreSQL, pnpm. Tests with Vitest. Use the `po
 
 - `pnpm check` runs typecheck, lint, tests and secret scan. Run it before saying any task is done.
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm secrets`, `pnpm audit`.
+- Database (Docker, port 5440): `pnpm env:init` once creates `.env` with a random local password; `pnpm db:up`, `pnpm db:down`, `pnpm db:migrate`, `pnpm db:rollback`. Tests need the database up and use the separate `pos_test` database.
+- Migrations are numbered SQL pairs in `migrations/` (`NNN_name.up.sql` and `NNN_name.down.sql`). Never edit a migration that is already merged; add a new one.
+- Data access is plain SQL through `pg` inside `infraestructura/`. Use `conTransaccion` for any operation that changes more than one row.
 
 ## Method
 
