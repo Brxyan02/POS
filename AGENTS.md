@@ -14,6 +14,10 @@ TypeScript (strict) on Node 24, PostgreSQL, pnpm. Tests with Vitest. Use the `po
 - Migrations are numbered SQL pairs in `migrations/` (`NNN_name.up.sql` and `NNN_name.down.sql`). Never edit a migration that is already merged; add a new one.
 - Data access is plain SQL through `pg` inside `infraestructura/`. Use `conTransaccion` for any operation that changes more than one row.
 
+## Adding a context
+
+Routes live in `src/<context>/infraestructura/` and are exported from `src/<context>/index.ts` as `registrarRutas<Context>(app, { pool, autenticar })`, wired with one call in `src/app.ts`. Use `exigirAdmin` from `identidad` for admin routes. Integration tests use `tests/ayudas/app.ts` and go in `tests/integracion/<context>.test.ts`. Parallel work sets `TEST_DB_NAME=pos_test_<context>` to get its own database.
+
 ## Method
 
 1. Spec first: every feature has a file in `docs/spec/` with acceptance criteria before code exists.
