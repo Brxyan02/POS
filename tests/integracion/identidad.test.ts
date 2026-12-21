@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { crearApp } from "../../src/app.ts";
 import type { PerfilGoogle, ProveedorIdentidad } from "../../src/identidad/index.ts";
 import { crearPool } from "../../src/shared/base-datos/pool.ts";
-import { conTransaccion } from "../../src/shared/base-datos/transaccion.ts";
+import { limpiarBase } from "../ayudas/app.ts";
 
 const pool = crearPool(process.env.TEST_DATABASE_URL ?? "");
 const ADMIN = "admin@baratazo.test";
@@ -61,11 +61,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   reloj = new Date("2026-01-01T12:00:00Z");
-  await conTransaccion(pool, async (db) => {
-    await db.query("ALTER TABLE eventos_auditoria DISABLE TRIGGER USER");
-    await db.query("TRUNCATE eventos_auditoria, sesiones, usuarios");
-    await db.query("ALTER TABLE eventos_auditoria ENABLE TRIGGER USER");
-  });
+  await limpiarBase(pool);
 });
 
 afterAll(async () => {
