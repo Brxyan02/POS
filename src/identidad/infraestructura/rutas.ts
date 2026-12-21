@@ -1,11 +1,12 @@
 import { randomBytes } from "node:crypto";
 import type { CookieSerializeOptions } from "@fastify/cookie";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { ErrorDominio } from "../../shared/errores.ts";
 import type { ServicioSesiones } from "../aplicacion/sesiones.ts";
 import type { ServicioUsuarios } from "../aplicacion/usuarios.ts";
 import { MODOS, ROLES, type CambiosUsuario } from "../dominio/usuario.ts";
+import type { Autenticar } from "./autenticacion.ts";
 import type { ProveedorIdentidad } from "./google.ts";
 
 const COOKIE_SESION = "sesion";
@@ -29,6 +30,7 @@ const parametrosId = z.object({ id: z.uuid() });
 export interface OpcionesRutas {
   sesiones: ServicioSesiones;
   usuarios: ServicioUsuarios;
+  autenticar: Autenticar;
   proveedor: ProveedorIdentidad | undefined;
   cookieSegura: boolean;
 }
@@ -42,19 +44,13 @@ function sinIndefinidos(datos: z.infer<typeof cuerpoCambios>): CambiosUsuario {
 }
 
 export function registrarRutasIdentidad(app: FastifyInstance, opciones: OpcionesRutas): void {
-  const { sesiones, usuarios, proveedor, cookieSegura } = opciones;
+  const { sesiones, usuarios, autenticar, proveedor, cookieSegura } = opciones;
   const base: CookieSerializeOptions = { httpOnly: true, sameSite: "lax", secure: cookieSegura };
   const limite = { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } };
 
   const exigirProveedor = (): ProveedorIdentidad => {
     if (proveedor === undefined) throw new ErrorDominio("NO_ENCONTRADO", "Login de Google no configurado");
     return proveedor;
-  };
-
-  const autenticar = async (peticion: FastifyRequest) => {
-    const { sesion } = peticion.cookies;
-    if (sesion === undefined) throw new ErrorDominio("NO_AUTENTICADO", "Inicia sesión");
-    return { token: sesion, ...(await sesiones.obtener(sesion)) };
   };
 
   app.get("/auth/google", limite, async (_peticion, respuesta) => {

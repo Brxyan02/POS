@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";
 import {
+  crearAutenticador,
   crearServicioSesiones,
   crearServicioUsuarios,
   registrarRutasIdentidad,
@@ -69,13 +70,17 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
     return respuesta.status(500).send({ codigo: "INTERNO", mensaje: "Error interno" });
   });
 
+  const sesiones = crearServicioSesiones({
+    pool: opciones.pool,
+    correoAdminInicial: opciones.correoAdminInicial,
+    minutosInactividad: opciones.minutosInactividad,
+    ahora: opciones.ahora ?? (() => new Date()),
+  });
+  const autenticar = crearAutenticador(sesiones);
+
   registrarRutasIdentidad(app, {
-    sesiones: crearServicioSesiones({
-      pool: opciones.pool,
-      correoAdminInicial: opciones.correoAdminInicial,
-      minutosInactividad: opciones.minutosInactividad,
-      ahora: opciones.ahora ?? (() => new Date()),
-    }),
+    sesiones,
+    autenticar,
     usuarios: crearServicioUsuarios(opciones.pool),
     proveedor: opciones.proveedor,
     cookieSegura: opciones.origenPublico.startsWith("https://"),
