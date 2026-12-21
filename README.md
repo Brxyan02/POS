@@ -18,8 +18,8 @@ Cada contexto del negocio es una carpeta en `src/`, con `dominio/`, `aplicacion/
 
 | Contexto | Responsabilidad |
 |---|---|
-| `identidad` | Ingreso con Google, roles, sesiones y modo caja o admin |
-| `catalogo` | Categorías, productos y variantes |
+| `identidad` | Ingreso con Google o con usuario y contraseña temporal creada por un admin, roles, sesiones y modo caja o admin |
+| `catalogo` | Categorías, productos, variantes y fotos subidas desde el equipo |
 | `inventario` | Stock y sus movimientos |
 | `clientes` | Clientes por DNI y consulta a RENIEC |
 | `descuentos` | Reglas no acumulables |
@@ -44,6 +44,15 @@ pnpm demo
 Abre <http://127.0.0.1:4177>, pulsa **Continuar con Google** y elige **Admin de demo** o **Cajero de demo**. Para usar otro puerto: `DEMO_PORT=4188 pnpm demo`.
 
 La demo usa su propia base local, `pos_test_demo`, con catálogo, stock y algunas ventas de días anteriores, una de ellas anulada. Los cambios se conservan entre ejecuciones y las ventas de ejemplo solo se crean si la base no tiene ninguna. El ingreso y los nombres de los clientes son simulados.
+
+## Capturas
+
+![Venta](docs/img/venta.png)
+![Panel en modo oscuro](docs/img/panel-oscuro.png)
+
+## Cuentas de trabajadores
+
+Un administrador crea cuentas en **Usuarios → Nueva cuenta** con usuario, nombre y rol. La app genera una contraseña temporal que se muestra una sola vez; la persona debe cambiarla al primer ingreso. Cinco intentos fallidos bloquean la cuenta 15 minutos. Las contraseñas se guardan con scrypt. El primer administrador entra con Google (`ADMIN_EMAIL`).
 
 ## Ejecutar con Google real
 
@@ -83,8 +92,8 @@ Controles del repositorio:
 - Una sola sucursal, sin modo sin conexión, sin lector de código de barras, sin devoluciones parciales y solo clientes con DNI.
 - La integración con el proveedor de RENIEC no se ha probado contra el servicio real, y el ingreso con Google real no forma parte de las pruebas automáticas.
 - No hay pantalla de Configuración porque el backend no tiene ajustes que cambiar.
-- El carrito se pierde al cambiar de sección.
+- El carrito se conserva por pestaña (no entre pestañas ni equipos).
 - El buscador del historial filtra solo la página visible y la búsqueda por DNI está en Clientes (solo administradores).
-- Los CSV y el detalle de auditoría muestran los montos en céntimos.
+- Las fotos se guardan en la base de datos (máximo 512 KB cada una) y no se eliminan al reemplazarlas.
 - El límite de consultas a RENIEC vive en memoria, así que sirve para una sola instancia.
 - La interfaz no tiene pruebas automáticas de navegador; los formatos sí están probados.
