@@ -40,4 +40,4 @@ TypeScript (strict) on Node 24, PostgreSQL, pnpm. Tests with Vitest. Use the `po
 - Large change (a new bounded context, a schema migration, a cross-cutting refactor): first `git switch -c feat/<context>-<topic>`.
 - Branch prefixes: `feat/`, `fix/`, `chore/`, `docs/`. Commits follow Conventional Commits, header up to 72 characters.
 - Never use `--no-verify`, never force push, never reset away work without asking.
-- `/ship` is the only path to commit and push: it verifies, reviews security, then commits and pushes the current branch.
+- `/ship` is the only path to commit and push: it verifies, reviews security, commits, pushes the current branch and opens a pull request that auto-merges once CI passes. Start each new branch from an updated `origin/main`.
