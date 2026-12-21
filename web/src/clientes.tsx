@@ -20,7 +20,7 @@ function Nombre({ id }: { id: string }) {
 export function Clientes({ puedeAnular }: { puedeAnular: boolean }) {
   const [dni, buscar] = useState<string>();
   return <>
-    <Titulo codigo="Administración / Clientes" titulo="Clientes" detalle="Consulta las compras de un cliente por su DNI." />
+    <Titulo titulo="Clientes" />
     <form className="panel filtros" onSubmit={(e) => {
       e.preventDefault();
       const valor = new FormData(e.currentTarget).get("dni");

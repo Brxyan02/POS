@@ -64,7 +64,7 @@ export function Descuentos() {
   const audiencia = (regla: Regla) => regla.audiencia === "CLIENTE" ? `DNI ${regla.dni ?? ""}` : "Todos";
   const filtro = useFiltro(reglas.datos ?? [], (r) => `${alcance(r)} ${audiencia(r)} ${r.tipo}`);
   return <>
-    <Titulo codigo="Administración / 04" titulo="Descuentos" detalle="Configura las reglas que se aplicarán al cobrar. No son acumulables."
+    <Titulo titulo="Descuentos"
       acciones={<button className="boton primario" type="button" onClick={() => { abrir("nuevo"); }}><Icon nombre="mas" /> Nueva regla</button>} />
     <p className="solo-lector" role="status">{mensaje}</p>
     <section className="panel" aria-label="Reglas de descuento">

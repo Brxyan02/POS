@@ -14,7 +14,7 @@ export function Panel() {
   const datos = panel.datos;
   const maximo = Math.max(1, ...(datos?.ventasPorDia.map((dia) => dia.totalCentimos) ?? []));
   return <>
-    <Titulo codigo="Administración / Panel" titulo="Panel" detalle="Cifras clave de hoy y de los últimos siete días." />
+    <Titulo titulo="Panel" />
     {datos === undefined ? <Cargando error={panel.error} /> : <>
       <dl className="cifras">
         <div><dt>Vendido hoy</dt><dd>{soles(datos.totalHoyCentimos)}</dd></div>

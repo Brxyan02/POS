@@ -4,7 +4,7 @@ import { Icon, Titulo } from "./ui.tsx";
 export function Perfil({ sesion, ocupado, cerrarSesion }: { sesion: Sesion; ocupado: boolean; cerrarSesion: () => void }) {
   const { nombre, correo, rol } = sesion.usuario;
   return <>
-    <Titulo codigo="Cuenta" titulo="Perfil" detalle="Los datos con los que ingresaste." />
+    <Titulo titulo="Perfil" />
     <section className="panel perfil" aria-label="Mis datos">
       <dl>
         <div><dt>Nombre</dt><dd>{nombre}</dd></div>

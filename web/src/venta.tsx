@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import {
   api, ErrorApi, mensajeError, useColeccion, type Comprobante, type Cotizacion, type MetodoPago, type Producto, type Stock,
-  type VarianteCatalogo,
+  type VarianteCatalogo, type Categoria,
 } from "./api.ts";
 import { DialogoComprobante } from "./comprobante.tsx";
 import { aCentimos, nombreMetodo, soles } from "./formatos.ts";
@@ -195,13 +195,16 @@ function Tienda({ usuarioId }: { usuarioId: string }) {
   const variantes = useColeccion<VarianteCatalogo>("/api/variantes");
   const productos = useColeccion<Producto>("/api/productos");
   const stock = useColeccion<Stock>("/api/inventario", revision);
+  const categorias = useColeccion<Categoria>("/api/categorias");
+  const [categoria, elegirCategoria] = useState("");
   const porProducto = new Map(productos.datos?.map((p) => [p.id, p]));
   const porStock = new Map(stock.datos?.map((s) => [s.varianteId, s.stockActual]));
   const articulos: Articulo[] = (variantes.datos ?? []).map((variante) => ({
     variante, producto: porProducto.get(variante.productoId), disponible: porStock.get(variante.id) ?? 0,
     descripcion: Object.values(variante.atributos).join(" · "),
   }));
-  const filtro = useFiltro(articulos, ({ variante, producto, descripcion }) =>
+  const visibles = categoria === "" ? articulos : articulos.filter(({ producto }) => producto?.categoriaId === categoria);
+  const filtro = useFiltro(visibles, ({ variante, producto, descripcion }) =>
     `${variante.productoNombre} ${producto?.marca ?? ""} ${variante.sku} ${variante.codigoBarras} ${descripcion}`);
   const carga = variantes.datos !== undefined && productos.datos !== undefined && (stock.datos !== undefined || articulos.length === 0);
   const unidades = items.reduce((suma, item) => suma + item.cantidad, 0);
@@ -220,19 +223,27 @@ function Tienda({ usuarioId }: { usuarioId: string }) {
     <div className="venta">
       <section className="panel" aria-label="Productos para vender">
         <div className="filtros"><Buscar valor={filtro.busqueda} cambiar={filtro.buscar} placeholder="Nombre, marca, SKU o barras" /></div>
+        <div className="categorias" role="group" aria-label="Categoría">
+          {[{ id: "", nombre: "Todo" }, ...categorias.datos ?? []].map(({ id, nombre }) => <button key={id} type="button"
+            aria-pressed={categoria === id} onClick={() => { elegirCategoria(id); filtro.ir(1); }}>{nombre}</button>)}
+        </div>
         {!carga ? <Cargando error={variantes.error ?? productos.error ?? stock.error} /> : <>
           {filtro.filas.length === 0 ? <p className="vacio">No hay productos que coincidan.</p> : <ul className="productos-grilla">
             {filtro.filas.map((articulo) => {
               const { variante, disponible, descripcion, producto } = articulo;
               const enCarrito = items.find((item) => item.articulo.variante.id === variante.id)?.cantidad ?? 0;
-              return <li key={variante.id}><Imagen producto={producto} /><div>
-                <small>{producto?.marca}</small><strong>{variante.productoNombre}</strong><span>{descripcion || variante.sku}</span>
-                <b>{soles(variante.precioCentimos)}</b>
-                <small>{disponible === 0 ? "Sin stock" : `${String(disponible)} disponibles · ${variante.sku}`}</small>
-                <button type="button" className="boton" disabled={ocupado || enCarrito >= disponible}
-                  aria-label={`Agregar ${variante.productoNombre} ${descripcion}`} onClick={() => { agregar(articulo); }}>
-                  {enCarrito > 0 ? `Agregar (${String(enCarrito)})` : "Agregar"}</button>
-              </div></li>;
+              return <li key={variante.id}>
+                <button type="button" className="producto" disabled={ocupado || enCarrito >= disponible}
+                  aria-label={`Agregar ${variante.productoNombre} ${descripcion}, ${soles(variante.precioCentimos)}`}
+                  onClick={() => { agregar(articulo); }}>
+                  <Imagen producto={producto} />
+                  {enCarrito > 0 && <span className="insignia">{enCarrito}</span>}
+                  <span className="producto-nombre">{variante.productoNombre}</span>
+                  <span className="producto-atributos">{descripcion || producto?.marca}</span>
+                  <span className="producto-pie"><b>{soles(variante.precioCentimos)}</b>
+                    <small className={disponible <= 3 ? "poco" : undefined}>{disponible === 0 ? "Sin stock" : `${String(disponible)} disp.`}</small></span>
+                </button>
+              </li>;
             })}
           </ul>}
           <Paginar pagina={filtro.pagina} hayMas={filtro.hayMas} cambiar={filtro.ir} />
@@ -249,7 +260,7 @@ export function Venta({ usuarioId, cajaAbierta, cargando, irCaja }: {
   usuarioId: string; cajaAbierta: boolean; cargando: boolean; irCaja: () => void;
 }) {
   return <>
-    <Titulo codigo="Operación / 02" titulo="Venta" detalle="Busca productos, identifica al cliente y cobra." />
+    <Titulo titulo="Venta" />
     {cargando ? <Cargando /> : cajaAbierta ? <Tienda usuarioId={usuarioId} /> : <section className="panel bloqueo">
       <h2>Venta bloqueada</h2><p>No tienes una sesión de caja abierta. Para vender, primero abre tu caja con su monto inicial.</p>
       <button type="button" className="boton primario" onClick={irCaja}>Ir a Caja</button>

@@ -51,7 +51,7 @@ export function HistorialVentas({ dni, puedeAnular }: { dni?: string | undefined
 
 export function Historial({ admin, puedeAnular }: { admin: boolean; puedeAnular: boolean }) {
   return <>
-    <Titulo codigo="Operación / 03" titulo="Historial" detalle={admin ? "Todas las ventas, con su comprobante." : "Tus ventas, con su comprobante."} />
+    <Titulo titulo={admin ? "Historial" : "Mis ventas"} />
     <HistorialVentas puedeAnular={puedeAnular} />
   </>;
 }

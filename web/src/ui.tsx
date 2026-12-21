@@ -27,13 +27,11 @@ export function Icon({ nombre }: { nombre: Icono }) {
 }
 
 export function Marca() {
-  return <div className="marca"><span className="marca-sello" aria-hidden="true"><Icon nombre="chip" /></span>baratazo<span className="marca-punto">.</span></div>;
+  return <div className="marca">baratazo</div>;
 }
 
-export function Titulo({ codigo, titulo, detalle, acciones }: {
-  codigo: string; titulo: string; detalle: string; acciones?: ReactNode;
-}) {
-  return <header className="titulo"><div><p className="ceja">{codigo}</p><h1>{titulo}</h1><p>{detalle}</p></div>{acciones}</header>;
+export function Titulo({ titulo, acciones }: { titulo: string; acciones?: ReactNode }) {
+  return <header className="titulo"><h1>{titulo}</h1>{acciones}</header>;
 }
 
 export function Estado({ activo, si = "Activo", no = "Inactivo" }: { activo: boolean; si?: string; no?: string }) {

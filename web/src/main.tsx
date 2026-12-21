@@ -31,25 +31,13 @@ function Ingreso({ aviso }: { aviso: string }) {
     ? "No se pudo iniciar sesión. Verifica que tu cuenta esté autorizada e inténtalo de nuevo." : "";
   const detalle = aviso || errorIngreso;
   return <main className="ingreso">
-    <section className="ingreso-portada" aria-label="Baratazo">
+    <div className="ingreso-caja">
       <Marca />
-      <div className="ingreso-mensaje"><p className="ceja">Punto de venta / 01</p><p className="eslogan">La tienda,<br />en orden<span>.</span></p></div>
-      <svg className="circuito" viewBox="0 0 460 240" fill="none" aria-hidden="true">
-        <path d="M12 183h112l53-53h56m-190 79h106l42-42h42m0-72h-58l-51-51H69m164 16h-38l-40-40H36m344 40h18l33-33h17m-68 68h50l18-18m-68 53h48l20 20m-68 17h22l46 46" />
-        <path d="M233 36h147v147H233z M251 54h111v111H251z M275 78h63v63h-63z" />
-        <circle cx="12" cy="183" r="5" /><circle cx="43" cy="209" r="5" /><circle cx="69" cy="44" r="5" />
-        <circle cx="36" cy="20" r="5" /><circle cx="448" cy="27" r="5" /><circle cx="448" cy="77" r="5" />
-        <circle cx="448" cy="150" r="5" /><circle cx="448" cy="213" r="5" />
-      </svg>
-      <p className="ingreso-pie ceja"><span>Electrónica</span><span>Lima, Perú</span></p>
-    </section>
-    <section className="ingreso-acceso">
-      <div><p className="ceja">Acceso al personal</p><h1>Inicia sesión</h1>
-        <p>Usa una cuenta de Google autorizada para tu tienda.</p>
-        {detalle !== "" && <p role="alert" className="aviso error">{detalle}</p>}
-        <a className="boton primario ingreso-boton" href="/auth/google"><strong aria-hidden="true">G</strong> Continuar con Google <span aria-hidden="true">↗</span></a>
-      </div>
-    </section>
+      <h1>Inicia sesión</h1>
+      <p>Usa la cuenta de Google autorizada por tu tienda.</p>
+      {detalle !== "" && <p role="alert" className="aviso error">{detalle}</p>}
+      <a className="boton primario ingreso-boton" href="/auth/google">Continuar con Google</a>
+    </div>
   </main>;
 }
 
@@ -87,8 +75,6 @@ function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualiz
   const secciones = administra ? ADMINISTRACION : OPERACION;
   const seccion = secciones.find(({ id }) => id === vista) ?? secciones[0];
   if (seccion === undefined) throw new Error("No hay una sección inicial.");
-  const cajaAbierta = lista.datos?.some((caja) => caja.usuarioId === sesion.usuario.id && caja.estado === "ABIERTA") === true;
-
   function navegar(destino: Icono) {
     cambiarVista(destino);
     if (destino === "caja") recargar((n) => n + 1);
@@ -118,16 +104,11 @@ function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualiz
     <aside className="riel">
       <Marca />
       <nav className="navegacion" aria-label="Navegación principal">
-        <p className="ceja">{administra ? "Administración" : "Operación"}</p>
         {secciones.map(({ id, nombre }) => <button key={id} type="button" aria-current={seccion.id === id ? "page" : undefined}
-          aria-disabled={id === "venta" && !cajaAbierta ? true : undefined}
-          aria-describedby={id === "venta" && !cajaAbierta ? "venta-bloqueada" : undefined}
-          onClick={() => { if (id !== "venta" || cajaAbierta) navegar(id); }}>
+          onClick={() => { navegar(id); }}>
           <Icon nombre={id} /><span>{nombre}</span>
         </button>)}
-        {!administra && !cajaAbierta && <p id="venta-bloqueada" className="nota-riel">Abre tu caja para habilitar Venta.</p>}
       </nav>
-      <div className="riel-pie ceja"><span aria-hidden="true" /> Sucursal única · PE</div>
     </aside>
     <div className="espacio">
       <header className="barra">
