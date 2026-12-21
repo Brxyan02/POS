@@ -33,3 +33,10 @@ Tarjeta y Yape se informan en el cierre por separado y no entran en el efectivo 
 - **CAJ-09** El cierre muestra los totales de tarjeta y Yape por separado.
 - **CAJ-10** Un CAJERO no ve las sesiones de otros. Un ADMIN las ve todas.
 - **CAJ-11** Apertura, movimientos y cierre generan eventos de auditoría.
+
+## Contrato de implementación
+
+- `GET /api/caja/sesiones` lista el historial visible al usuario. `GET /api/caja/sesiones/:id` devuelve el detalle y `GET /api/caja/sesiones/:id/movimientos` lista sus movimientos.
+- `POST /api/caja/sesiones` recibe `montoInicial`; `POST /api/caja/sesiones/:id/movimientos` recibe `tipo`, `monto` y `motivo`; `POST /api/caja/sesiones/:id/cierre` recibe `efectivoContado`. Las escrituras se limitan al titular, aunque un ADMIN puede consultar sesiones ajenas.
+- Caja guarda los cobros originales por sesión y método. Una anulación no reescribe ese historial: el efectivo se resta una sola vez, como egreso en la sesión de quien anula. Los totales de tarjeta y Yape del cierre son brutos. Una anulación sin efectivo no genera un movimiento de caja.
+- Ventas usa `exigirSesionCajaAbierta`, `registrarPagosVenta` y `registrarReembolsoAnulacion` con el `PoolClient` de su propia transacción. Al cobrar, primero bloquea su sesión y usa el identificador devuelto al registrar los pagos, con el monto cobrado neto de vuelto. Al anular, caja recupera el importe original en efectivo por UUID de venta y devuelve la sesión de quien anula. Ventas sigue siendo responsable del estado de la venta, de evitar una segunda anulación y de auditar ambas operaciones.

@@ -7,6 +7,7 @@ import { registrarRutasCatalogo } from "./catalogo/index.ts";
 import {
   consultarDniNoDisponible, crearServicioClientes, registrarReintentosClientes, type ConsultarDni, type ServicioClientes,
 } from "./clientes/index.ts";
+import { registrarRutasCaja } from "./caja/index.ts";
 import {
   crearAutenticador,
   crearServicioSesiones,
@@ -106,6 +107,7 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
   });
   app.decorate("clientes", clientes);
   registrarReintentosClientes(app, clientes);
+  registrarRutasCaja(app, { pool: opciones.pool, autenticar });
 
   return app;
 }
