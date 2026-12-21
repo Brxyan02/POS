@@ -1,6 +1,7 @@
 import type { FastifyInstance, InjectOptions } from "fastify";
 import type pg from "pg";
 import { crearApp } from "../../src/app.ts";
+import { consultarDniFalso, type ConsultarDni } from "../../src/clientes/index.ts";
 import type { PerfilGoogle, ProveedorIdentidad } from "../../src/identidad/index.ts";
 import { conTransaccion } from "../../src/shared/base-datos/transaccion.ts";
 
@@ -12,7 +13,9 @@ const proveedor: ProveedorIdentidad = {
   canjear: (codigo) => Promise.resolve<PerfilGoogle>({ correo: codigo, nombre: "Persona de prueba" }),
 };
 
-export function crearAppDePrueba(pool: pg.Pool, ahora: () => Date = () => new Date()): Promise<FastifyInstance> {
+export function crearAppDePrueba(
+  pool: pg.Pool, ahora: () => Date = () => new Date(), consultarDni: ConsultarDni = consultarDniFalso,
+): ReturnType<typeof crearApp> {
   return crearApp({
     pool,
     proveedor,
@@ -21,6 +24,7 @@ export function crearAppDePrueba(pool: pg.Pool, ahora: () => Date = () => new Da
     correoAdminInicial: ADMIN,
     minutosInactividad: 30,
     ahora,
+    consultarDni,
   });
 }
 
@@ -29,9 +33,9 @@ export async function limpiarBase(pool: pg.Pool): Promise<void> {
     const tablas = await db.query<{ tabla: string }>(
       "SELECT quote_ident(tablename) AS tabla FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'pgmigrations'",
     );
-    await db.query("ALTER TABLE eventos_auditoria DISABLE TRIGGER USER");
+    for (const { tabla } of tablas.rows) await db.query(`ALTER TABLE ${tabla} DISABLE TRIGGER USER`);
     await db.query(`TRUNCATE ${tablas.rows.map((fila) => fila.tabla).join(", ")} RESTART IDENTITY CASCADE`);
-    await db.query("ALTER TABLE eventos_auditoria ENABLE TRIGGER USER");
+    for (const { tabla } of tablas.rows) await db.query(`ALTER TABLE ${tabla} ENABLE TRIGGER USER`);
   });
 }
 

@@ -3,6 +3,11 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";
+import { registrarRutasCatalogo } from "./catalogo/index.ts";
+import {
+  consultarDniNoDisponible, crearServicioClientes, registrarReintentosClientes, type ConsultarDni, type ServicioClientes,
+} from "./clientes/index.ts";
+import { registrarRutasCaja } from "./caja/index.ts";
 import {
   crearAutenticador,
   crearServicioSesiones,
@@ -30,12 +35,26 @@ export interface OpcionesApp {
   correoAdminInicial: string | undefined;
   minutosInactividad: number;
   ahora?: () => Date;
+  consultarDni?: ConsultarDni;
   registrar?: boolean;
+}
+
+declare module "fastify" {
+  interface FastifyInstance {
+    clientes: ServicioClientes;
+  }
 }
 
 export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> {
   const registro = {
     serializers: {
+      err: (error: Error & { code?: string; constraint?: string }) => ({
+        type: error.name,
+        message: error.message,
+        stack: error.stack ?? "",
+        code: error.code,
+        constraint: error.constraint,
+      }),
       req: (peticion: FastifyRequest) => ({ method: peticion.method, url: peticion.url.split("?")[0] ?? "" }),
     },
   };
@@ -70,11 +89,12 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
     return respuesta.status(500).send({ codigo: "INTERNO", mensaje: "Error interno" });
   });
 
+  const ahora = opciones.ahora ?? (() => new Date());
   const sesiones = crearServicioSesiones({
     pool: opciones.pool,
     correoAdminInicial: opciones.correoAdminInicial,
     minutosInactividad: opciones.minutosInactividad,
-    ahora: opciones.ahora ?? (() => new Date()),
+    ahora,
   });
   const autenticar = crearAutenticador(sesiones);
 
@@ -85,6 +105,16 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
     proveedor: opciones.proveedor,
     cookieSegura: opciones.origenPublico.startsWith("https://"),
   });
+  registrarRutasCatalogo(app, { pool: opciones.pool, autenticar });
+
+  const clientes = crearServicioClientes({
+    pool: opciones.pool,
+    consultarDni: opciones.consultarDni ?? consultarDniNoDisponible,
+    ahora,
+  });
+  app.decorate("clientes", clientes);
+  registrarReintentosClientes(app, clientes);
+  registrarRutasCaja(app, { pool: opciones.pool, autenticar });
 
   return app;
 }

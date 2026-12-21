@@ -22,6 +22,13 @@ const esquema = z.object({
   ADMIN_EMAIL: opcional(z.email()),
   GOOGLE_CLIENT_ID: opcional(z.string()),
   GOOGLE_CLIENT_SECRET: opcional(z.string()),
+  RENIEC_API_URL: opcional(z.url()
+    .transform((valor) => new URL(valor))
+    .refine((url) => url.protocol === "https:" && url.username === "" && url.password === ""
+      && url.search === "" && url.hash === "", { error: "RENIEC_API_URL must be an HTTPS endpoint" })),
+  RENIEC_API_TOKEN: opcional(z.string().trim().min(1)),
+}).refine((config) => (config.RENIEC_API_URL === undefined) === (config.RENIEC_API_TOKEN === undefined), {
+  error: "Set both RENIEC_API_URL and RENIEC_API_TOKEN, or neither",
 });
 
 export type Configuracion = z.infer<typeof esquema>;
