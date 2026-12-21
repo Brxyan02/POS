@@ -1,4 +1,5 @@
 import type pg from "pg";
+import { z } from "zod";
 import { crearServicioCaja } from "../src/caja/index.ts";
 import { crearServicioCatalogo } from "../src/catalogo/index.ts";
 import { consultarDniFalso, crearServicioClientes } from "../src/clientes/index.ts";
@@ -18,7 +19,7 @@ const CATALOGO = [
   ["Periféricos", ["Teclado Menta", "Ratón Sombra", "Cámara Iris", "Mando Pico", "Lector Prisma"], "conexion", ["USB-A", "USB-C"], 3_900],
   ["Conectividad", ["Hub Linterna", "Adaptador Pampa", "Cable Isla", "Cargador Cumbre", "Base Atlas"], "color", ["Negro", "Blanco"], 2_900],
 ] as const;
-const ADMIN = "demo.admin@baratazo.test";
+const ADMIN = z.email().parse(process.env.SEED_ADMIN_EMAIL ?? "demo.admin@baratazo.test");
 const CLIENTES = ["00000000", "00000001", "00000002"] as const;
 const DIA = 86_400_000;
 const HORA = 3_600_000;
