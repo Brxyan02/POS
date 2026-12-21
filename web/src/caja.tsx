@@ -15,14 +15,28 @@ function Arqueo({ caja }: { caja: Caja }) {
   </dl>;
 }
 
-function DetalleCaja({ id, cerrar, titular }: { id: string; cerrar: () => void; titular: string }) {
-  const caja = useDatos<Caja>(`${rutaCajas}/${id}`);
+function DetalleCaja({ id, cerrar, titular, sesion, actualizar }: {
+  id: string; cerrar: () => void; titular: string; sesion: Sesion; actualizar: () => void;
+}) {
+  const [revision, revisar] = useState(0);
+  const caja = useDatos<Caja>(`${rutaCajas}/${id}`, revision);
   const movimientos = useDatos<MovimientoCaja[]>(`${rutaCajas}/${id}/movimientos`);
   return <Dialogo titulo="Detalle de caja" cerrar={cerrar}>
     {caja.datos === undefined ? <Cargando error={caja.error} /> : <>
       <p>{titular} · {fecha(caja.datos.abiertaEn)}</p>
       <Estado activo={caja.datos.estado === "ABIERTA"} si="Abierta" no="Cerrada" />
       <Arqueo caja={caja.datos} />
+      {sesion.usuario.rol === "ADMIN" && caja.datos.estado === "ABIERTA" && caja.datos.usuarioId !== sesion.usuario.id &&
+        <section className="cierre-ajeno" aria-labelledby="cierre-ajeno"><h3 id="cierre-ajeno">Cerrar la caja de {titular}</h3>
+          <p>Cuenta el efectivo e indica por qué la cierras. Quedará registrado en la auditoría.</p>
+          <Formulario texto="Cerrar esta caja" guardar={async (datos) => {
+            await api(`${rutaCajas}/${id}/cierre`, "POST", {
+              efectivoContado: aCentimos(campo(datos, "monto")), motivo: campo(datos, "motivo"),
+            });
+            revisar((n) => n + 1); actualizar();
+          }}><Monto nombre="Efectivo contado (S/)" />
+            <Campo nombre="Motivo del cierre"><textarea name="motivo" maxLength={240} required /></Campo>
+          </Formulario></section>}
     </>}
     <h3>Movimientos</h3>
     {movimientos.datos === undefined ? <Cargando error={movimientos.error} /> : <Tabla etiqueta="Movimientos de caja"
@@ -121,6 +135,6 @@ export function Cajas({ sesion, lista, actualizar }: {
         terminar("Caja cerrada. Revisa el arqueo.");
       }}><Monto nombre="Efectivo contado (S/)" /></Formulario>
     </Dialogo>}
-    {typeof dialogo === "object" && <DetalleCaja {...dialogo} cerrar={cerrar} />}
+    {typeof dialogo === "object" && <DetalleCaja {...dialogo} sesion={sesion} actualizar={actualizar} cerrar={cerrar} />}
   </>;
 }
