@@ -93,6 +93,7 @@ export function crearServicioVentas({ pool, clientes, ahora }: OpcionesVentas) {
         const existente = await ventas.buscarSolicitud(pool, vendedorId, solicitudId);
         if (existente !== undefined) throw new CobroRepetido(existente);
       }
+      await conTransaccion(pool, (db) => exigirSesionCajaAbierta(db, vendedorId));
       const cliente = await clientes.asegurarCliente(solicitud.dni);
       const id = randomUUID();
       return conTransaccion(pool, async (db) => {
@@ -127,7 +128,7 @@ export function crearServicioVentas({ pool, clientes, ahora }: OpcionesVentas) {
         const venta = await ventas.bloquear(db, id);
         if (venta.estado !== "COMPLETADA") throw new ErrorDominio("CONFLICTO", "La venta ya está anulada");
         const { sesionCajaId, monto } = await registrarReembolsoAnulacion(db, { usuarioId, ventaId: id });
-        await devolverStockAnulacion(db, { usuarioId, ventaId: id, motivo });
+        await devolverStockAnulacion(db, { usuarioId, ventaId: id, motivo: "Anulación de venta" });
         const anulacion = { usuarioId, sesionCajaId, motivo, ocurridaEn: ahora() };
         await ventas.insertarAnulacion(db, id, anulacion);
         await registrarEvento(db, {
