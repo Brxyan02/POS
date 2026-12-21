@@ -80,7 +80,7 @@ describe("descuentos", () => {
     const lineas = [linea(otraVarianteId), linea(varianteId, 5)];
     for (const dni of [DNI, OTRO_DNI]) {
       await expect(calcular(lineas, dni)).resolves.toEqual({
-        objetivo: "ITEM", descuentoCentimos: 501, lineas: [{ indiceLinea: 1, reglaId, descuentoCentimos: 501 }],
+        objetivo: "ITEM", descuentoCentimos: 501, lineas: [{ indiceLinea: 1, reglaId, tipo: "PORCENTAJE", valor: 10, descuentoCentimos: 501 }],
       });
     }
   });
@@ -94,7 +94,7 @@ describe("descuentos", () => {
   it("DES-03 aplica VENTA sobre el total bruto y redondea medio céntimo hacia arriba", async () => {
     const reglaId = await regla(VENTA);
     await expect(calcular([linea(varianteId, 5), linea(otraVarianteId, 1, 1000)], OTRO_DNI)).resolves.toEqual({
-      objetivo: "VENTA", descuentoCentimos: 601, reglaId,
+      objetivo: "VENTA", descuentoCentimos: 601, reglaId, tipo: "PORCENTAJE", valor: 10,
     });
   });
 
@@ -104,7 +104,7 @@ describe("descuentos", () => {
     await expect(calcular([linea()])).resolves.toEqual({
       objetivo: "ITEM",
       descuentoCentimos: 150,
-      lineas: [{ indiceLinea: 0, reglaId: ids.sort()[0], descuentoCentimos: 150 }],
+      lineas: [{ indiceLinea: 0, reglaId: ids.sort()[0], tipo: "PORCENTAJE", valor: 15, descuentoCentimos: 150 }],
     });
   });
 
@@ -117,12 +117,14 @@ describe("descuentos", () => {
     await expect(calcular(lineas)).resolves.toEqual({
       objetivo: "ITEM", descuentoCentimos: 500,
       lineas: [
-        { indiceLinea: 0, reglaId: primero, descuentoCentimos: 200 },
-        { indiceLinea: 1, reglaId: segundo, descuentoCentimos: 300 },
+        { indiceLinea: 0, reglaId: primero, tipo: "MONTO", valor: 200, descuentoCentimos: 200 },
+        { indiceLinea: 1, reglaId: segundo, tipo: "MONTO", valor: 300, descuentoCentimos: 300 },
       ],
     });
     expect((await cambiar(venta, { valor: 501 })).statusCode).toBe(200);
-    await expect(calcular(lineas)).resolves.toEqual({ objetivo: "VENTA", descuentoCentimos: 501, reglaId: venta });
+    await expect(calcular(lineas)).resolves.toEqual({
+      objetivo: "VENTA", descuentoCentimos: 501, reglaId: venta, tipo: "MONTO", valor: 501,
+    });
   });
 
   it("DES-06 ignora reglas inactivas y respeta los extremos inclusivos de vigencia", async () => {
@@ -130,7 +132,9 @@ describe("descuentos", () => {
     await regla({ ...VENTA, valor: 100, hasta: "2026-06-15T16:59:59Z" });
     await regla({ ...VENTA, valor: 100, activa: false });
     const vigente = await regla({ ...VENTA, desde: "2026-06-15T12:00:00-05:00", hasta: "2026-06-15T17:00:00Z" });
-    await expect(calcular([linea()])).resolves.toEqual({ objetivo: "VENTA", descuentoCentimos: 100, reglaId: vigente });
+    await expect(calcular([linea()])).resolves.toEqual({
+      objetivo: "VENTA", descuentoCentimos: 100, reglaId: vigente, tipo: "PORCENTAJE", valor: 10,
+    });
     await expect(calcular([linea()], DNI, new Date(INSTANTE.getTime() + 1))).resolves.toEqual(sinDescuento);
   });
 
@@ -154,10 +158,10 @@ describe("descuentos", () => {
     await expect(calcular([linea(varianteId, 2)])).resolves.toMatchObject({ descuentoCentimos: 1500 });
     const venta = await regla({ ...VENTA, tipo: "MONTO", valor: 9999 });
     await expect(calcular([linea()])).resolves.toEqual({ objetivo: "ITEM", descuentoCentimos: 1001, lineas: [
-      { indiceLinea: 0, reglaId, descuentoCentimos: 1001 },
+      { indiceLinea: 0, reglaId, tipo: "MONTO", valor: 1500, descuentoCentimos: 1001 },
     ] });
     await expect(calcular([linea(otraVarianteId)])).resolves.toEqual({
-      objetivo: "VENTA", descuentoCentimos: 1001, reglaId: venta,
+      objetivo: "VENTA", descuentoCentimos: 1001, reglaId: venta, tipo: "MONTO", valor: 9999,
     });
   });
 
@@ -168,7 +172,7 @@ describe("descuentos", () => {
     expect((await calcular([linea()])).descuentoCentimos).toBe(501);
     expect((await cambiar(reglaId, { activa: false })).statusCode).toBe(200);
     await expect(calcular([linea()])).resolves.toEqual(sinDescuento);
-    expect(guardado).toEqual({ objetivo: "VENTA", descuentoCentimos: 100, reglaId });
+    expect(guardado).toEqual({ objetivo: "VENTA", descuentoCentimos: 100, reglaId, tipo: "PORCENTAJE", valor: 10 });
     const detalle = await como(app, admin, { method: "GET", url: `${RUTA}/${reglaId}` });
     expect(detalle.json()).toMatchObject({ id: reglaId, activa: false, valor: 50 });
     const lista = await como(app, admin, { method: "GET", url: RUTA });

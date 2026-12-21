@@ -36,3 +36,27 @@
 - **VEN-12** El precio y el nombre de una línea no cambian aunque el catálogo cambie después.
 - **VEN-13** Un CAJERO ve solo su historial. Un ADMIN ve todas las ventas.
 - **VEN-14** Venta, anulación y descuentos aplicados generan eventos de auditoría.
+
+## Contrato HTTP
+
+Todas las rutas requieren una sesión autenticada. Los montos son céntimos enteros, los identificadores son UUID y `ocurridaEn` es una fecha ISO 8601.
+
+| Ruta | Entrada | Respuesta |
+|---|---|---|
+| `POST /api/ventas` | `{ dni, lineas: [{ varianteId, cantidad }], pagos: [{ metodo, monto, recibido? }], solicitudId? }` | `201` con el detalle de la venta y `Location: /api/ventas/:id`. Puede incluir `aviso: "DNI_NO_RECONOCIDO"`. |
+| `GET /api/ventas` | Consulta opcional `pagina` (1), `limite` (20; máximo 100) y `dni`. | `200`, `{ datos: ResumenVenta[], pagina, limite, hayMas }`, del correlativo más reciente al más antiguo. Incluye ambos estados. |
+| `GET /api/ventas/:id` | Identificador de venta. | `200` con el detalle. |
+| `GET /api/ventas/:id/comprobante` | Identificador de venta. | `200` con el detalle, `numero` (por ejemplo `I001-1`) y `nota` de falta de validez tributaria. |
+| `POST /api/ventas/:id/anulacion` | `{ motivo }` (1 a 240 caracteres, sin contar espacios externos). | `200`, `{ id, estado: "ANULADA", anulacion, reembolsoEfectivo }`. No devuelve los datos del cliente. |
+
+`ResumenVenta` contiene `id`, `serie`, `correlativo`, `estado`, `vendedorId`, `sesionCajaId`, `ocurridaEn`, `totalCentimos`, `baseImponibleCentimos` e `igvCentimos`. El detalle agrega:
+
+- `cliente`: `{ dni, estado }` y, si está VERIFICADO, `nombres` y `apellidos`.
+- `lineas`: `[{ varianteId, nombre, sku, cantidad, precioUnitarioCentimos, importeCentimos, descuento }]`. El importe de línea incluye el descuento ITEM; un descuento de VENTA no se reparte entre líneas.
+- `pagos`: `[{ metodo, monto, recibido, vuelto }]` en el orden enviado; `recibido` y `vuelto` son `null` para TARJETA y YAPE. `monto` es lo imputado al total, no el efectivo entregado. En EFECTIVO, si se omite `recibido`, se toma como igual a `monto`.
+- `descuentoVenta`: `null` o `{ reglaId, tipo, valor, descuentoCentimos }`, el mismo formato que `descuento` de cada línea.
+- `anulacion`: `null` o `{ usuarioId, sesionCajaId, motivo, ocurridaEn }`.
+
+Se admiten hasta 100 líneas y 20 pagos. `solicitudId` es opcional; el cliente puede conservar un UUID por intento lógico de cobro. Reutilizarlo para un cobro ya registrado por el mismo vendedor devuelve `409` con la cabecera `Location` de la venta existente, no un nuevo cobro. Si no se recibe respuesta, se debe conservar el identificador al reintentar. ADMIN cambia a modo CAJA para cobrar. Las lecturas solo muestran ventas propias a un CAJERO, pero se permite anular una venta ajena por su identificador con caja abierta y efectivo suficiente para el reintegro.
+
+Errores de dominio: `{ codigo, mensaje }`. Un cuerpo o una consulta inválida devuelve `400`; falta de sesión autenticada, `401`; no estar en modo CAJA para cobrar, `403`; venta ajena fuera del alcance de lectura o variante inexistente, `404`; y conflictos de caja, stock, disponibilidad, anulación o duplicado, `409`.

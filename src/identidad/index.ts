@@ -4,4 +4,4 @@ export { crearProveedorGoogle, type ProveedorIdentidad } from "./infraestructura
 export { registrarRutasIdentidad } from "./infraestructura/rutas.ts";
 export { crearAutenticador, type Autenticar, type SesionAutenticada } from "./infraestructura/autenticacion.ts";
 export { exigirAdmin, type Modo, type Rol, type Usuario } from "./dominio/usuario.ts";
-export { esAdminActivoBloqueando } from "./infraestructura/repositorioUsuarios.ts";
+export { esAdminActivoBloqueando, esUsuarioActivoBloqueando } from "./infraestructura/repositorioUsuarios.ts";

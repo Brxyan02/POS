@@ -18,6 +18,7 @@ import {
 } from "./identidad/index.ts";
 import { registrarRutasInventario } from "./inventario/index.ts";
 import { ErrorDominio, type CodigoError } from "./shared/errores.ts";
+import { registrarRutasVentas } from "./ventas/index.ts";
 
 const ESTADOS: Record<CodigoError, number> = {
   NO_AUTENTICADO: 401,
@@ -119,6 +120,7 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
   registrarReintentosClientes(app, clientes);
   registrarRutasCaja(app, { pool: opciones.pool, autenticar });
   registrarRutasDescuentos(app, { pool: opciones.pool, autenticar });
+  registrarRutasVentas(app, { pool: opciones.pool, autenticar, clientes, ahora });
 
   return app;
 }
