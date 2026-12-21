@@ -7,19 +7,21 @@ export interface LineaParaDescuento {
   precioUnitarioCentimos: number;
 }
 
-interface Ahorro {
+export interface DescuentoAplicado {
   reglaId: string;
+  tipo: ReglaDescuento["tipo"];
+  valor: number;
   descuentoCentimos: number;
 }
 
-interface DescuentoLinea extends Ahorro {
+interface DescuentoLinea extends DescuentoAplicado {
   indiceLinea: number;
 }
 
 export type DescuentoVenta =
   | { objetivo: "NINGUNO"; descuentoCentimos: 0 }
   | { objetivo: "ITEM"; descuentoCentimos: number; lineas: DescuentoLinea[] }
-  | ({ objetivo: "VENTA" } & Ahorro);
+  | ({ objetivo: "VENTA" } & DescuentoAplicado);
 
 function importeLinea({ cantidad, precioUnitarioCentimos }: LineaParaDescuento): bigint {
   if (!Number.isSafeInteger(cantidad) || cantidad < 1 ||
@@ -33,8 +35,8 @@ function porcentajeRedondeadoAlCentimo(base: bigint, porcentaje: bigint): bigint
   return (base * porcentaje + 50n) / 100n;
 }
 
-function mejorAhorro(base: bigint, reglas: readonly ReglaDescuento[]): Ahorro | undefined {
-  let mejor: Ahorro | undefined;
+function mejorAhorro(base: bigint, reglas: readonly ReglaDescuento[]): DescuentoAplicado | undefined {
+  let mejor: DescuentoAplicado | undefined;
   for (const regla of reglas) {
     const valor = BigInt(regla.valor);
     const ahorro = regla.tipo === "PORCENTAJE" ? porcentajeRedondeadoAlCentimo(base, valor) : valor;
@@ -42,7 +44,7 @@ function mejorAhorro(base: bigint, reglas: readonly ReglaDescuento[]): Ahorro | 
     if (descuentoCentimos === 0) continue;
     if (mejor === undefined || descuentoCentimos > mejor.descuentoCentimos ||
         (descuentoCentimos === mejor.descuentoCentimos && regla.id < mejor.reglaId)) {
-      mejor = { reglaId: regla.id, descuentoCentimos };
+      mejor = { reglaId: regla.id, tipo: regla.tipo, valor: regla.valor, descuentoCentimos };
     }
   }
   return mejor;

@@ -78,8 +78,6 @@ describe("clientes", () => {
     expect(await obtenerFila()).toMatchObject({ estado: "PENDIENTE", nombres: null, apellidos: null });
   });
 
-  it.todo("CLI-07 consulta el historial de compras por DNI cuando exista ventas");
-
   it("CLI-08 deja PENDIENTE sin llamar a RENIEC al agotar el límite de consultas", async () => {
     const servicio = crearServicioClientes({ pool, consultarDni: consulta, ahora: () => reloj, limitePorMinuto: 1 });
     expect((await servicio.asegurarCliente(dni)).estado).toBe("VERIFICADO");

@@ -1,0 +1,12 @@
+DROP TABLE anulaciones_venta;
+DROP TABLE pagos_venta;
+DROP TABLE lineas_venta;
+DROP TABLE ventas;
+DROP TABLE correlativos_venta;
+DROP FUNCTION validar_anulacion_venta();
+DROP FUNCTION validar_totales_venta();
+DROP FUNCTION proteger_detalle_venta();
+DROP FUNCTION validar_correlativo_venta();
+DROP FUNCTION proteger_correlativo_venta();
+DROP FUNCTION proteger_estado_venta();
+DROP FUNCTION rechazar_cambio_venta();

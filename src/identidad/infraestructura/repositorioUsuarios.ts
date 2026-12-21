@@ -19,6 +19,11 @@ export async function esAdminActivoBloqueando(db: Consultable, id: string): Prom
   return resultado.rows.length === 1;
 }
 
+export async function esUsuarioActivoBloqueando(db: Consultable, id: string): Promise<boolean> {
+  const resultado = await db.query("SELECT 1 FROM usuarios WHERE id = $1 AND activo FOR SHARE", [id]);
+  return resultado.rows.length === 1;
+}
+
 export async function buscarPorIdParaActualizar(db: Consultable, id: string): Promise<Usuario | undefined> {
   const resultado = await db.query<Usuario>(`SELECT ${COLUMNAS} FROM usuarios WHERE id = $1 FOR UPDATE`, [id]);
   return resultado.rows[0];

@@ -41,6 +41,15 @@ export async function obtenerVariantes(db: Consultable, ids: readonly string[]):
   return resultado.rows;
 }
 
+export async function bloquearVariantesParaVenta(db: Consultable, ids: readonly string[]): Promise<VarianteCatalogo[]> {
+  const resultado = await db.query<VarianteCatalogo>(
+    `SELECT ${VARIANTE}, p.nombre AS "productoNombre", (v.activo AND p.activo) AS activo FROM ${TABLAS}
+      WHERE v.id = ANY($1::uuid[]) ORDER BY v.id FOR NO KEY UPDATE OF v FOR SHARE OF p`,
+    [ids],
+  );
+  return resultado.rows;
+}
+
 export async function bloquearVariante(db: Consultable, id: string): Promise<Variante | undefined> {
   const resultado = await db.query<Variante>(
     `SELECT ${VARIANTE}, v.activo FROM variantes v WHERE v.id = $1 FOR UPDATE`,

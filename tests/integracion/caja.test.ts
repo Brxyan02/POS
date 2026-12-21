@@ -200,7 +200,7 @@ describe("caja", () => {
     expect((await listar(admin)).json<{ id: string }[]>().map(({ id }) => id).sort()).toEqual([propia, ajena].sort());
     expect((await consultar(ajena)).statusCode).toBe(404);
     expect((await consultar(propia, admin)).statusCode).toBe(200);
-    expect((await cerrar(propia, 100, admin)).statusCode).toBe(404);
+    expect((await cerrar(propia, 100, admin)).statusCode).toBe(400);
     expect((await listar("")).statusCode).toBe(401);
   });
 
@@ -222,5 +222,24 @@ describe("caja", () => {
     expect(eventos.rows.map(({ accion }) => accion)).toEqual([
       "CAJA_ABIERTA", "CAJA_INGRESO", "CAJA_EGRESO", "CAJA_CERRADA",
     ]);
+  });
+
+  it("CAJ-12 permite al ADMIN cerrar una caja ajena con motivo y registra al actor", async () => {
+    const id = await abrirCaja(1000);
+    const ajena = await abrirCaja(10, admin);
+    const cierre = (actor: string, sesion: string, motivo: string) => como(app, actor, {
+      method: "POST", url: `${CAJA}/${sesion}/cierre`, payload: { efectivoContado: 900, motivo },
+    });
+    expect((await cierre(cajero, ajena, "Cierre de turno")).statusCode).toBe(404);
+    expect((await cierre(admin, id, "  ")).statusCode).toBe(400);
+    const respuesta = await cierre(admin, id, "Fin de turno sin titular");
+    expect(respuesta.statusCode).toBe(200);
+    expect(respuesta.json()).toMatchObject({ usuarioId, estado: "CERRADA", efectivoContado: 900, diferencia: -100 });
+    expect((await cierre(admin, id, "Segundo cierre")).statusCode).toBe(409);
+    const adminId = (await como(app, admin, { method: "GET", url: "/api/sesion" })).json<{ usuario: { id: string } }>().usuario.id;
+    const eventos = await pool.query<Record<string, unknown>>(
+      "SELECT usuario_id, nuevo FROM eventos_auditoria WHERE accion = 'CAJA_CERRADA' AND entidad_id = $1", [id],
+    );
+    expect(eventos.rows).toMatchObject([{ usuario_id: adminId, nuevo: { usuarioId, motivo: "Fin de turno sin titular" } }]);
   });
 });

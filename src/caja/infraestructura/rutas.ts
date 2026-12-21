@@ -7,11 +7,12 @@ import { TIPOS_MOVIMIENTO } from "../dominio/caja.ts";
 
 const centimos = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER);
 const apertura = z.strictObject({ montoInicial: centimos });
-const cierre = z.strictObject({ efectivoContado: centimos });
+const motivo = z.string().trim().min(1).max(240).refine((valor) => !valor.includes("\0"));
+const cierre = z.strictObject({ efectivoContado: centimos, motivo: motivo.optional() });
 const movimiento = z.strictObject({
   tipo: z.enum(TIPOS_MOVIMIENTO),
   monto: centimos.min(1),
-  motivo: z.string().trim().min(1).max(240).refine((valor) => !valor.includes("\0")),
+  motivo,
 });
 const parametrosId = z.object({ id: z.uuid() });
 const RUTA = "/api/caja/sesiones";
@@ -56,7 +57,7 @@ export function registrarRutasCaja(
   app.post(`${RUTA}/:id/cierre`, async (peticion) => {
     const { usuario } = await autenticar(peticion);
     const { id } = parametrosId.parse(peticion.params);
-    const { efectivoContado } = cierre.parse(peticion.body);
-    return caja.cerrar(usuario.id, id, efectivoContado);
+    const { efectivoContado, motivo } = cierre.parse(peticion.body);
+    return caja.cerrar(usuario, id, efectivoContado, motivo);
   });
 }
