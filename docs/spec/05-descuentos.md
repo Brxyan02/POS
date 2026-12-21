@@ -17,6 +17,10 @@ Solo un ADMIN crea reglas. El cajero no aplica descuentos a mano: la venta aplic
 5. El descuento de una línea no supera su importe y el total nunca es negativo.
 6. El descuento aplicado queda guardado en la venta junto con la regla que lo originó.
 
+El PORCENTAJE es entero y se calcula sobre el importe bruto de la línea (cantidad por precio unitario) o de la venta, redondeando al céntimo más cercano; medio céntimo sube. MONTO se resta una sola vez por línea o venta, no por unidad. Si dos reglas de un mismo objetivo ahorran lo mismo sobre la misma base, gana la de menor ID. Si el ahorro ITEM total empata con VENTA, gana ITEM. No se registra como aplicado un ahorro de cero.
+
+Los extremos de vigencia son inclusivos. La API recibe instantes ISO 8601 con zona explícita y trabaja con precisión de milisegundos. Una regla CLIENTE puede configurarse antes de la primera venta al DNI indicado. Las reglas se desactivan sin borrarlas; auditoría registra el cambio sin copiar el DNI.
+
 ## Criterios de aceptación
 - **DES-01** Una regla ITEM para todos reduce el precio de esa variante en cualquier venta.
 - **DES-02** Una regla ITEM para un DNI solo se aplica a ese cliente.

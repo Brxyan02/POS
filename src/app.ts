@@ -8,6 +8,7 @@ import {
   consultarDniNoDisponible, crearServicioClientes, registrarReintentosClientes, type ConsultarDni, type ServicioClientes,
 } from "./clientes/index.ts";
 import { registrarRutasCaja } from "./caja/index.ts";
+import { registrarRutasDescuentos } from "./descuentos/index.ts";
 import {
   crearAutenticador,
   crearServicioSesiones,
@@ -15,6 +16,7 @@ import {
   registrarRutasIdentidad,
   type ProveedorIdentidad,
 } from "./identidad/index.ts";
+import { registrarRutasInventario } from "./inventario/index.ts";
 import { ErrorDominio, type CodigoError } from "./shared/errores.ts";
 
 const ESTADOS: Record<CodigoError, number> = {
@@ -106,6 +108,7 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
     cookieSegura: opciones.origenPublico.startsWith("https://"),
   });
   registrarRutasCatalogo(app, { pool: opciones.pool, autenticar });
+  registrarRutasInventario(app, { pool: opciones.pool, autenticar });
 
   const clientes = crearServicioClientes({
     pool: opciones.pool,
@@ -115,6 +118,7 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
   app.decorate("clientes", clientes);
   registrarReintentosClientes(app, clientes);
   registrarRutasCaja(app, { pool: opciones.pool, autenticar });
+  registrarRutasDescuentos(app, { pool: opciones.pool, autenticar });
 
   return app;
 }

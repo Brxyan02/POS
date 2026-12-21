@@ -20,6 +20,7 @@ Tarjeta y Yape se informan en el cierre por separado y no entran en el efectivo 
 - Una sesión cerrada no se modifica ni se reabre. Un error se corrige con un movimiento en la sesión siguiente.
 - El reembolso de una anulación en efectivo sale de la sesión de quien anula, aunque la venta sea de otra sesión.
 - Un ADMIN ve todas las sesiones. Un CAJERO ve solo las suyas.
+- Un ADMIN puede cerrar la sesión de otro usuario indicando el efectivo contado y un motivo. Queda auditado.
 
 ## Criterios de aceptación
 - **CAJ-01** Un cajero abre su caja con un monto inicial válido y queda con una sesión ABIERTA.
@@ -32,6 +33,7 @@ Tarjeta y Yape se informan en el cierre por separado y no entran en el efectivo 
 - **CAJ-08** Anular en efectivo una venta de otra sesión crea un egreso en la sesión de quien anula.
 - **CAJ-09** El cierre muestra los totales de tarjeta y Yape por separado.
 - **CAJ-10** Un CAJERO no ve las sesiones de otros. Un ADMIN las ve todas.
+- **CAJ-12** Un ADMIN cierra la sesión de otro usuario con motivo, y el evento de auditoría muestra quién la cerró.
 - **CAJ-11** Apertura, movimientos y cierre generan eventos de auditoría.
 
 ## Contrato de implementación
