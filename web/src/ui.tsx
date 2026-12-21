@@ -2,7 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type SubmitEvent, type ReactN
 import { mensajeError } from "./api.ts";
 
 export type Icono = "caja" | "venta" | "historial" | "catalogo" | "stock" | "descuentos" | "usuarios" | "reportes" | "salir" | "chip" | "mas" |
-  "panel" | "clientes" | "auditoria" | "perfil";
+  "panel" | "clientes" | "auditoria" | "perfil" | "sol" | "luna";
 const trazos = new Map<Icono, string>(Object.entries({
   caja: "M3 5h18v14H3z M3 10h18 M9 15h6",
   venta: "M3 4h2l2 11h12l2-8H6 M9 20h.01 M18 20h.01",
@@ -18,6 +18,8 @@ const trazos = new Map<Icono, string>(Object.entries({
   panel: "M3 3h8v10H3z M13 3h8v6h-8z M13 11h8v10h-8z M3 15h8v6H3z",
   clientes: "M3 5h18v14H3z M11 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0z M6 16c1-3 5-3 6 0 M15 10h3 M15 14h3",
   auditoria: "M5 3h10l4 4v14H5z M15 3v5h4 M8 12l2 2 4-4 M8 17h8",
+  sol: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z M12 2v2 M12 20v2 M4 12H2 M22 12h-2 M5 5l1.5 1.5 M17.5 17.5 19 19 M5 19l1.5-1.5 M17.5 6.5 19 5",
+  luna: "M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z",
   perfil: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M5 21a7 7 0 0 1 14 0",
 } satisfies Record<Icono, string>).map(([nombre, trazo]) => [nombre as Icono, trazo]));
 
@@ -27,7 +29,14 @@ export function Icon({ nombre }: { nombre: Icono }) {
 }
 
 export function Marca() {
-  return <div className="marca">baratazo</div>;
+  return <div className="marca">
+    <svg viewBox="0 0 32 32" width="34" height="34" aria-hidden="true">
+      <rect className="logo-fondo" width="32" height="32" rx="9" />
+      <path className="logo-etiqueta" d="M6 8a2 2 0 0 1 2-2h8.2a2 2 0 0 1 1.4.6l8 8a2 2 0 0 1 0 2.8l-8.2 8.2a2 2 0 0 1-2.8 0l-8-8a2 2 0 0 1-.6-1.4z" />
+      <path className="logo-rayo" d="m17.6 9.5-6.1 8h3.7l-1.7 6 6.8-8.6h-3.9z" />
+    </svg>
+    baratazo
+  </div>;
 }
 
 export function Titulo({ titulo, acciones }: { titulo: string; acciones?: ReactNode }) {

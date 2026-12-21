@@ -14,6 +14,7 @@ import { Reportes } from "./reportes.tsx";
 import { Auditoria } from "./auditoria.tsx";
 import { Perfil } from "./perfil.tsx";
 import { Cargando, Icon, Marca, type Icono } from "./ui.tsx";
+import { aplicarTemaInicial, BotonTema } from "./tema.tsx";
 import "./estilos.css";
 
 interface Seccion { id: Icono; nombre: string }
@@ -26,6 +27,23 @@ const ADMINISTRACION: Seccion[] = [
   { id: "usuarios", nombre: "Usuarios" }, { id: "auditoria", nombre: "Auditoría" }, { id: "perfil", nombre: "Perfil" },
 ];
 
+const MODO_PEDIDO = "baratazo:modo";
+
+function pedirModo(modo: Modo) {
+  sessionStorage.setItem(MODO_PEDIDO, modo);
+}
+
+async function aplicarModoPedido(sesion: Sesion, avisar: (aviso: string) => void): Promise<Sesion> {
+  const pedido = sessionStorage.getItem(MODO_PEDIDO);
+  sessionStorage.removeItem(MODO_PEDIDO);
+  if (pedido !== "ADMIN" && pedido !== "CAJA") return sesion;
+  if (sesion.usuario.rol !== "ADMIN") {
+    if (pedido === "ADMIN") avisar("Tu cuenta es de cajero: entraste a Caja.");
+    return sesion;
+  }
+  return sesion.modo === pedido ? sesion : api<Sesion>("/api/sesion/modo", "PUT", { modo: pedido });
+}
+
 function Ingreso({ aviso }: { aviso: string }) {
   const errorIngreso = new URLSearchParams(window.location.search).get("ingreso") === "no-disponible"
     ? "No se pudo iniciar sesión. Verifica que tu cuenta esté autorizada e inténtalo de nuevo." : "";
@@ -34,9 +52,13 @@ function Ingreso({ aviso }: { aviso: string }) {
     <div className="ingreso-caja">
       <Marca />
       <h1>Inicia sesión</h1>
-      <p>Usa la cuenta de Google autorizada por tu tienda.</p>
+      <p>Elige cómo vas a trabajar y entra con tu cuenta de Google autorizada.</p>
       {detalle !== "" && <p role="alert" className="aviso error">{detalle}</p>}
-      <a className="boton primario ingreso-boton" href="/auth/google">Continuar con Google</a>
+      <a className="boton primario ingreso-boton" href="/auth/google" onClick={() => { pedirModo("CAJA"); }}>
+        <Icon nombre="caja" /> Entrar a caja</a>
+      <a className="boton ingreso-boton" href="/auth/google" onClick={() => { pedirModo("ADMIN"); }}>
+        <Icon nombre="panel" /> Entrar como administrador</a>
+      <BotonTema />
     </div>
   </main>;
 }
@@ -63,7 +85,9 @@ function Vista({ seccion, sesion, lista, actualizar, navegar, ocupado, cerrarSes
   }
 }
 
-function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualizarSesion: (sesion: Sesion) => void; salir: () => void }) {
+function Espacio({ sesion, actualizarSesion, salir, avisoIngreso }: {
+  sesion: Sesion; actualizarSesion: (sesion: Sesion) => void; salir: () => void; avisoIngreso: string;
+}) {
   const [vista, cambiarVista] = useState<Icono>("caja");
   const [revision, recargar] = useState(0);
   const [ocupado, ocupar] = useState(false);
@@ -110,6 +134,7 @@ function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualiz
         </button>)}
       </nav>
       <div className="riel-pie">
+        <BotonTema />
         {sesion.usuario.rol === "ADMIN" && <div className="modos" role="group" aria-label="Modo de trabajo">
           <button type="button" disabled={ocupado} aria-pressed={sesion.modo === "CAJA"} onClick={() => { modo("CAJA"); }}>Modo caja</button>
           <button type="button" disabled={ocupado} aria-pressed={sesion.modo === "ADMIN"} onClick={() => { modo("ADMIN"); }}>Modo admin</button>
@@ -127,6 +152,7 @@ function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualiz
     <div className="espacio">
       <main className="contenido" id="contenido" tabIndex={-1} ref={principal}>
         <p className="solo-lector" role="status">{mensaje}</p>
+        {avisoIngreso !== "" && <p role="status" className="aviso">{avisoIngreso}</p>}
         {error !== "" && <p role="alert" className="aviso error">{error}</p>}
         <Vista key={seccion.id} seccion={seccion} sesion={sesion} lista={lista} navegar={navegar} ocupado={ocupado}
           cerrarSesion={cerrarSesion} actualizar={() => {
@@ -145,13 +171,17 @@ function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualiz
 function App() {
   const [sesion, cambiar] = useState<Sesion | null>();
   const [aviso, avisar] = useState("");
+  const [avisoIngreso, avisarIngreso] = useState("");
   const [error, fallar] = useState("");
   const [intento, reintentar] = useState(0);
   useEffect(() => observarSesionExpirada(() => { avisar("Tu sesión venció. Vuelve a ingresar."); cambiar(null); }), []);
   useEffect(() => {
     const control = new AbortController();
     void api<Sesion>("/api/sesion", "GET", undefined, control.signal).then(
-      (datos) => { if (!control.signal.aborted) cambiar(datos); },
+      async (datos) => {
+        const lista = await aplicarModoPedido(datos, avisarIngreso).catch(() => datos);
+        if (!control.signal.aborted) cambiar(lista);
+      },
       (e: unknown) => {
         if (control.signal.aborted) return;
         if (e instanceof ErrorApi && e.estado === 401) cambiar(null); else fallar(mensajeError(e));
@@ -163,9 +193,10 @@ function App() {
     <Marca /><Cargando error={error || undefined} />
     {error !== "" && <button className="boton" type="button" onClick={() => { fallar(""); reintentar((n) => n + 1); }}>Reintentar</button>}
   </main>;
-  return sesion === null ? <Ingreso aviso={aviso} /> : <Espacio sesion={sesion} actualizarSesion={cambiar} salir={() => { cambiar(null); }} />;
+  return sesion === null ? <Ingreso aviso={aviso} /> : <Espacio sesion={sesion} avisoIngreso={avisoIngreso} actualizarSesion={cambiar} salir={() => { avisarIngreso(""); cambiar(null); }} />;
 }
 
+aplicarTemaInicial();
 const raiz = document.getElementById("root");
 if (raiz === null) throw new Error("Falta el contenedor de la interfaz.");
 createRoot(raiz).render(<App />);

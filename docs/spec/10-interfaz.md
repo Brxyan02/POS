@@ -31,3 +31,6 @@ Buscador, grilla de variantes, carrito con cantidades, DNI del cliente con su no
 - **UI-04** Toda pantalla usable con teclado y con lector de pantalla en sus acciones principales.
 - **UI-05** Todas las pantallas se adaptan sin desplazamiento horizontal desde 360 px de ancho.
 - **UI-06** La falta de imagen de un producto no rompe el diseño.
+- **UI-07** Modo claro y oscuro con interruptor; se recuerda en el equipo y la impresión siempre sale clara.
+- **UI-08** En el ingreso se elige Caja o Administrador; un CAJERO entra siempre a Caja y se le avisa si pidió Administrador.
+- **UI-09** El Panel muestra las ventas de los últimos 7 días como gráfico de líneas, con los valores disponibles para lector de pantalla.

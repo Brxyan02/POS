@@ -1,5 +1,6 @@
 import { useDatos } from "./api.ts";
 import { soles } from "./formatos.ts";
+import { GraficoLineas } from "./grafico.tsx";
 import { Cargando, Titulo } from "./ui.tsx";
 
 interface Indicadores {
@@ -12,7 +13,6 @@ const diaCorto = (fecha: string) => `${fecha.slice(8)}/${fecha.slice(5, 7)}`;
 export function Panel() {
   const panel = useDatos<Indicadores>("/api/reportes/panel");
   const datos = panel.datos;
-  const maximo = Math.max(1, ...(datos?.ventasPorDia.map((dia) => dia.totalCentimos) ?? []));
   return <>
     <Titulo titulo="Panel" />
     {datos === undefined ? <Cargando error={panel.error} /> : <>
@@ -24,11 +24,7 @@ export function Panel() {
         <div><dt>Variantes con stock bajo</dt><dd>{datos.variantesStockBajo}</dd></div>
       </dl>
       <section className="panel" aria-labelledby="grafico"><h2 id="grafico">Ventas de los últimos 7 días</h2>
-        <ul className="barras">{datos.ventasPorDia.map((dia) => <li key={dia.fecha}>
-          <span>{diaCorto(dia.fecha)}</span>
-          <progress max={maximo} value={dia.totalCentimos} aria-label={`Vendido el ${diaCorto(dia.fecha)}`} />
-          <strong>{soles(dia.totalCentimos)}</strong>
-        </li>)}</ul>
+        <GraficoLineas puntos={datos.ventasPorDia.map((dia) => ({ etiqueta: diaCorto(dia.fecha), valor: dia.totalCentimos }))} />
       </section>
     </>}
   </>;
