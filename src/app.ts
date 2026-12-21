@@ -65,7 +65,10 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
       req: (peticion: FastifyRequest) => ({ method: peticion.method, url: peticion.url.split("?")[0] ?? "" }),
     },
   };
-  const app = Fastify({ logger: opciones.registrar === true ? registro : false });
+  const app = Fastify({
+    logger: opciones.registrar === true ? registro : false,
+    trustProxy: opciones.origenPublico.startsWith("https://"),
+  });
   await app.register(cookie, { secret: opciones.secretoCookie });
   await app.register(rateLimit, { global: false });
 
