@@ -104,25 +104,27 @@ function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualiz
     <aside className="riel">
       <Marca />
       <nav className="navegacion" aria-label="Navegación principal">
-        {secciones.map(({ id, nombre }) => <button key={id} type="button" aria-current={seccion.id === id ? "page" : undefined}
+        {secciones.filter(({ id }) => id !== "perfil").map(({ id, nombre }) => <button key={id} type="button" aria-current={seccion.id === id ? "page" : undefined}
           onClick={() => { navegar(id); }}>
           <Icon nombre={id} /><span>{nombre}</span>
         </button>)}
       </nav>
+      <div className="riel-pie">
+        {sesion.usuario.rol === "ADMIN" && <div className="modos" role="group" aria-label="Modo de trabajo">
+          <button type="button" disabled={ocupado} aria-pressed={sesion.modo === "CAJA"} onClick={() => { modo("CAJA"); }}>Modo caja</button>
+          <button type="button" disabled={ocupado} aria-pressed={sesion.modo === "ADMIN"} onClick={() => { modo("ADMIN"); }}>Modo admin</button>
+        </div>}
+        <div className="usuario">
+          <button type="button" className="cuenta" aria-current={seccion.id === "perfil" ? "page" : undefined}
+            aria-label={`Perfil de ${sesion.usuario.nombre}`} onClick={() => { navegar("perfil"); }}>
+            <span className="avatar" aria-hidden="true">{sesion.usuario.nombre.slice(0, 1).toLocaleUpperCase("es-PE")}</span>
+            <span><strong>{sesion.usuario.nombre}</strong><small>{sesion.usuario.rol === "ADMIN" ? "Administrador" : "Cajero"}</small></span>
+          </button>
+          <button className="salir" type="button" aria-label="Salir" title="Salir" disabled={ocupado} onClick={cerrarSesion}><Icon nombre="salir" /></button>
+        </div>
+      </div>
     </aside>
     <div className="espacio">
-      <header className="barra">
-        <div className="cuenta"><span className="avatar" aria-hidden="true">{sesion.usuario.nombre.slice(0, 1).toLocaleUpperCase("es-PE")}</span>
-          <div><strong>{sesion.usuario.nombre}</strong><small>{sesion.usuario.rol === "ADMIN" ? "Administrador" : "Cajero"}</small></div>
-        </div>
-        <div className="barra-acciones">
-          {sesion.usuario.rol === "ADMIN" && <div className="modos" role="group" aria-label="Modo de trabajo">
-            <button type="button" disabled={ocupado} aria-pressed={sesion.modo === "CAJA"} onClick={() => { modo("CAJA"); }}>Modo caja</button>
-            <button type="button" disabled={ocupado} aria-pressed={sesion.modo === "ADMIN"} onClick={() => { modo("ADMIN"); }}>Modo admin</button>
-          </div>}
-          <button className="boton salir" type="button" disabled={ocupado} onClick={cerrarSesion}><Icon nombre="salir" /> Salir</button>
-        </div>
-      </header>
       <main className="contenido" id="contenido" tabIndex={-1} ref={principal}>
         <p className="solo-lector" role="status">{mensaje}</p>
         {error !== "" && <p role="alert" className="aviso error">{error}</p>}
