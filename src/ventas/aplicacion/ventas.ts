@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { registrarEvento } from "../../auditoria/index.ts";
 import { exigirSesionCajaAbierta, registrarPagosVenta, registrarReembolsoAnulacion } from "../../caja/index.ts";
-import { bloquearVariantesParaVenta } from "../../catalogo/index.ts";
+import { bloquearVariantesParaVenta, obtenerVariantes } from "../../catalogo/index.ts";
 import { buscarCliente, type Cliente, type ServicioClientes } from "../../clientes/index.ts";
 import { calcularDescuentoVenta } from "../../descuentos/index.ts";
 import { esUsuarioActivoBloqueando, nombresDeUsuarios, type Usuario } from "../../identidad/index.ts";
@@ -41,10 +41,14 @@ async function exigirActorActivo(db: pg.PoolClient, id: string): Promise<void> {
   if (!await esUsuarioActivoBloqueando(db, id)) throw new ErrorDominio("PROHIBIDO", "El usuario no está activo");
 }
 
-async function cotizar(db: pg.PoolClient, solicitadas: readonly LineaSolicitada[]) {
+async function cotizar(
+  db: pg.PoolClient,
+  solicitadas: readonly LineaSolicitada[],
+  leer: typeof obtenerVariantes = bloquearVariantesParaVenta,
+) {
   const ids = solicitadas.map(({ varianteId }) => varianteId);
   if (new Set(ids).size !== ids.length) throw new ErrorDominio("INVALIDO", "Cada variante debe ir en una sola línea");
-  const variantes = new Map((await bloquearVariantesParaVenta(db, ids)).map((variante) => [variante.id, variante]));
+  const variantes = new Map((await leer(db, ids)).map((variante) => [variante.id, variante]));
   return solicitadas.map((linea) => {
     const variante = variantes.get(linea.varianteId);
     if (variante === undefined) throw new ErrorDominio("NO_ENCONTRADO", "Variante no encontrada");
@@ -99,7 +103,7 @@ export function crearServicioVentas({ pool, clientes, ahora }: OpcionesVentas) {
 
     cotizar(dni: string, lineas: readonly LineaSolicitada[]) {
       return conTransaccion(pool, async (db) => {
-        const cotizadas = await cotizar(db, lineas);
+        const cotizadas = await cotizar(db, lineas, obtenerVariantes);
         const descuento = await calcularDescuentoVenta(db, { lineas: cotizadas, dni, instante: ahora() });
         return cotizarVenta(cotizadas, descuento);
       });

@@ -41,6 +41,20 @@ function useCotizacion(dni: string, items: Item[], revision: number) {
   return { pedida: cuerpo !== "", ...(cuerpo !== "" && carga?.clave === clave ? carga : {}) };
 }
 
+function leerPendiente(guardado: string | null): { solicitudId: string; cuerpo: string } | undefined {
+  if (guardado === null) return undefined;
+  try {
+    const dato: unknown = JSON.parse(guardado);
+    if (typeof dato === "object" && dato !== null && "solicitudId" in dato && "cuerpo" in dato
+      && typeof dato.solicitudId === "string" && typeof dato.cuerpo === "string") {
+      return { solicitudId: dato.solicitudId, cuerpo: dato.cuerpo };
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
+
 function Cobro({ usuarioId, items, cambiarItems, ocupar, alCobrar, ocupado }: {
   usuarioId: string; items: Item[]; cambiarItems: (items: Item[]) => void; ocupado: boolean; ocupar: (valor: boolean) => void;
   alCobrar: (ventaId: string, aviso: string) => void;
@@ -78,8 +92,12 @@ function Cobro({ usuarioId, items, cambiarItems, ocupar, alCobrar, ocupado }: {
     ocupar(true);
     fallar("");
     const clave = `baratazo:cobro:${usuarioId}`;
-    const solicitudId = sessionStorage.getItem(clave) ?? crypto.randomUUID();
-    sessionStorage.setItem(clave, solicitudId);
+    const lineas = items.map(({ articulo, cantidad: n }) => ({ varianteId: articulo.variante.id, cantidad: n }));
+    const cuerpo = JSON.stringify({ dni, lineas });
+    const pendiente = leerPendiente(sessionStorage.getItem(clave));
+    const solicitudId = pendiente?.solicitudId ?? crypto.randomUUID();
+    const cambiado = pendiente !== undefined && pendiente.cuerpo !== cuerpo;
+    sessionStorage.setItem(clave, JSON.stringify({ solicitudId, cuerpo: pendiente?.cuerpo ?? cuerpo }));
     const elegidos = METODOS.filter((m) => (montos.get(m) ?? 0) > 0);
     const pagos = (total === 0 ? ["EFECTIVO" as const] : elegidos).map((metodo) => ({
       metodo, monto: montos.get(metodo) ?? 0, ...(metodo === "EFECTIVO" && { recibido: total === 0 ? 0 : entregado }),
@@ -91,14 +109,18 @@ function Cobro({ usuarioId, items, cambiarItems, ocupar, alCobrar, ocupado }: {
     };
     try {
       const venta = await api<Comprobante & { aviso?: string }>("/api/ventas", "POST", {
-        dni, solicitudId, pagos, lineas: items.map(({ articulo, cantidad: n }) => ({ varianteId: articulo.variante.id, cantidad: n })),
+        dni, solicitudId, pagos, lineas,
       });
       terminar(venta.id, venta.aviso === "DNI_NO_RECONOCIDO"
         ? "Venta registrada. RENIEC no reconoce este DNI: verifícalo con el cliente." : "Venta registrada.");
     } catch (e) {
       const previa = e instanceof ErrorApi && e.estado === 409 ? e.ubicacion?.split("/").at(-1) : undefined;
-      if (previa !== undefined) terminar(previa, "Este cobro ya estaba registrado. Revisa el comprobante antes de volver a cobrar.");
-      else {
+      if (previa !== undefined && cambiado) {
+        sessionStorage.removeItem(clave);
+        fallar("La venta anterior sí se registró: revísala en Historial. El carrito actual aún no se ha cobrado.");
+      } else if (previa !== undefined) {
+        terminar(previa, "Este cobro ya estaba registrado. Revisa el comprobante antes de volver a cobrar.");
+      } else {
         fallar(e instanceof ErrorApi ? e.message
           : "No hubo respuesta. Vuelve a pulsar Cobrar: si la venta ya se registró, no se cobrará dos veces.");
         recotizar((n) => n + 1);
@@ -117,7 +139,8 @@ function Cobro({ usuarioId, items, cambiarItems, ocupar, alCobrar, ocupado }: {
           const nombre = `${item.articulo.variante.productoNombre} ${item.articulo.descripcion}`.trim();
           return <li key={item.articulo.variante.id}>
             <div><strong>{item.articulo.variante.productoNombre}</strong><small>{item.articulo.descripcion || item.articulo.variante.sku}</small></div>
-            <span>{soles(item.articulo.variante.precioCentimos * item.cantidad)}</span>
+            <span>{soles((cotizacion.datos?.lineas.find((linea) => linea.varianteId === item.articulo.variante.id)
+              ?.precioUnitarioCentimos ?? item.articulo.variante.precioCentimos) * item.cantidad)}</span>
             <div className="cantidad" role="group" aria-label={`Cantidad de ${nombre}`}>
               <button type="button" className="boton" aria-label={`Quitar una unidad de ${nombre}`} onClick={() => { cantidad(item, item.cantidad - 1); }}>−</button>
               <output>{item.cantidad}</output>
