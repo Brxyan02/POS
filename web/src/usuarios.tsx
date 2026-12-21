@@ -13,7 +13,7 @@ export function Usuarios({ actualizarSesion }: { actualizarSesion: () => void })
   const filtro = useFiltro(usuarios.datos ?? [], (u) => `${u.nombre} ${u.correo} ${nombreRol(u)}`);
   const usuario = typeof editor === "object" ? editor : undefined;
   return <>
-    <Titulo codigo="Administración / 05" titulo="Usuarios" detalle="Autoriza cuentas de Google y asigna permisos al personal."
+    <Titulo titulo="Usuarios"
       acciones={<button className="boton primario" type="button" onClick={() => { abrir("nuevo"); }}><Icon nombre="mas" /> Autorizar usuario</button>} />
     <p className="solo-lector" role="status">{mensaje}</p>
     <section className="panel" aria-label="Usuarios autorizados">

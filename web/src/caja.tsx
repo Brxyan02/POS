@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { api, useDatos, type Caja, type MovimientoCaja, type Sesion, type Usuario } from "./api.ts";
 import { aCentimos, fecha, soles } from "./formatos.ts";
-import { Campo, Cargando, Dialogo, Estado, Formulario, Icon, Monto, Tabla, Titulo, campo } from "./ui.tsx";
+import { Campo, Cargando, Dialogo, Estado, Formulario, Monto, Tabla, Titulo, campo } from "./ui.tsx";
 
 export const rutaCajas = "/api/caja/sesiones";
 
@@ -99,12 +99,11 @@ export function Cajas({ sesion, lista, actualizar }: {
   const cerrar = () => { mostrar(undefined); };
   const terminar = (texto: string) => { cerrar(); anunciar(texto); actualizar(); };
   return <>
-    <Titulo codigo="Operación / 01" titulo="Caja" detalle="Abre tu turno, registra el efectivo y revisa tus cierres." />
+    <Titulo titulo="Caja" />
     <p className="solo-lector" role="status">{mensaje}</p>
     {lista.datos === undefined ? <Cargando error={lista.error} /> : <>
       <section className="panel caja-panel" aria-labelledby="turno">
         <div className="caja-contexto">
-          <span className="icono-panel"><Icon nombre="caja" /></span>
           <div><Estado activo={abierta !== undefined} si="Caja abierta" no="Caja cerrada" />
             <h2 id="turno">{abierta === undefined ? "Abre tu caja" : "Tu turno está en marcha"}</h2>
             <p>{abierta === undefined ? "Cuenta el efectivo con el que vas a iniciar el turno." : `Abierta el ${fecha(abierta.abiertaEn)}`}</p></div>

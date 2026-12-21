@@ -8,7 +8,7 @@ const etiqueta = (descuento: Descuento) => descuento.tipo === "PORCENTAJE" ? ` (
 function Hoja({ venta }: { venta: Comprobante }) {
   const nombre = [venta.cliente.nombres, venta.cliente.apellidos].filter(Boolean).join(" ");
   return <article className="comprobante" aria-label={`Comprobante ${venta.numero}`}>
-    <header><strong>baratazo.</strong><p>Comprobante interno {venta.numero}</p><p>{fecha(venta.ocurridaEn)}</p></header>
+    <header><strong>baratazo</strong><p>Comprobante interno {venta.numero}</p><p>{fecha(venta.ocurridaEn)}</p></header>
     {venta.anulacion !== null && <p className="anulada"><strong>VENTA ANULADA</strong><br />
       Anuló: {venta.anulacion.usuarioNombre ?? "—"} · {fecha(venta.anulacion.ocurridaEn)}<br />Motivo: {venta.anulacion.motivo}</p>}
     <dl>

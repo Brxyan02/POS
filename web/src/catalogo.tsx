@@ -165,7 +165,7 @@ export function Catalogo() {
   const detalle = (id: string) => { abrir({ tipo: "detalle", id }); };
   const categoria = (fila: Producto) => categorias.datos?.find((c) => c.id === fila.categoriaId)?.nombre ?? "—";
   return <>
-    <Titulo codigo="Administración / 02" titulo="Catálogo" detalle="Gestiona productos, categorías y variantes con precio final."
+    <Titulo titulo="Catálogo"
       acciones={<div className="acciones"><button type="button" className="boton" onClick={() => { abrir({ tipo: "categorias" }); }}>Categorías</button>
         <button type="button" className="boton primario" onClick={() => { abrir({ tipo: "nuevo" }); }}><Icon nombre="mas" /> Nuevo producto</button></div>} />
     <p className="solo-lector" role="status">{mensaje}</p>

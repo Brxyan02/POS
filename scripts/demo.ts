@@ -87,12 +87,12 @@ function elegirPerfil(estado: string): string {
   return `<!doctype html><html lang="es-PE"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Baratazo · Elegir perfil</title>
     <style>
-      *{box-sizing:border-box}body{margin:0;background:#151a17;color:white;font:1rem/1.5 system-ui,sans-serif}
-      main{width:min(100% - 2rem,32rem);margin:clamp(2rem,12vw,9rem) auto}p{color:#bac6bc}h1{line-height:1.1}
-      a{display:flex;justify-content:space-between;margin-top:.7rem;padding:.8rem 1rem;border:1px solid #bac6bc;border-radius:.5rem;color:white;text-decoration:none}
-      a:hover{background:#242c27}a:focus-visible{outline:3px solid #d5f754;outline-offset:3px}strong{color:#d5f754;font-size:1.5rem}
+      *{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#0f172a;font:1rem/1.5 system-ui,sans-serif}
+      main{width:min(100% - 2rem,32rem);margin:clamp(2rem,12vw,9rem) auto}p{color:#475569}h1{line-height:1.1}
+      a{display:flex;justify-content:space-between;margin-top:.7rem;padding:.8rem 1rem;border:1px solid #e2e8f0;background:white;border-radius:.5rem;color:#0f172a;text-decoration:none}
+      a:hover{border-color:#2563eb}a:focus-visible{outline:3px solid #2563eb;outline-offset:3px}strong{color:#2563eb;font-size:1.5rem}
     </style>
-    <main><strong>baratazo.</strong><h1>Elige un perfil de demo</h1><p>Datos ficticios, solo en este equipo.</p>${botones}<a href="/">Volver al inicio</a></main></html>`;
+    <main><strong>baratazo</strong><h1>Elige un perfil de demo</h1><p>Datos ficticios, solo en este equipo.</p>${botones}<a href="/">Volver al inicio</a></main></html>`;
 }
 
 async function autenticarDemo(app: FastifyInstance): Promise<string> {

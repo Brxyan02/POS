@@ -67,7 +67,7 @@ export function Stock() {
   const titulo = (f: FilaStock) => porId.get(f.varianteId)?.productoNombre ?? f.sku;
   const filtro = useFiltro(stock.datos ?? [], (f) => `${titulo(f)} ${f.sku}`);
   return <>
-    <Titulo codigo="Administración / 03" titulo="Stock" detalle="Consulta existencias y registra ingresos o ajustes por variante." />
+    <Titulo titulo="Stock" />
     <section className="panel" aria-label="Existencias">
       <div className="filtros">
         <Buscar valor={filtro.busqueda} cambiar={filtro.buscar} placeholder="Producto o SKU" />

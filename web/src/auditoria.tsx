@@ -53,7 +53,7 @@ export function Auditoria() {
   const [filtro, filtrar] = useState({ consulta: "", vez: 0 });
   const usuarios = useDatos<Usuario[]>("/api/usuarios");
   return <>
-    <Titulo codigo="Administración / Auditoría" titulo="Auditoría" detalle="Lo que hizo cada usuario. Los eventos no se editan ni se borran." />
+    <Titulo titulo="Auditoría" />
     <form className="panel filtros" onSubmit={(e) => {
       e.preventDefault();
       const datos = new FormData(e.currentTarget);

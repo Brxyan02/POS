@@ -66,7 +66,7 @@ export function Reportes() {
   const filtro = REPORTES.get(reporte)?.filtro;
   const mostrado = REPORTES.get(consulta.reporte);
   return <>
-    <Titulo codigo="Administración / Reportes" titulo="Reportes" detalle="Consulta las ventas y la caja, y descárgalas en CSV. Las anuladas van aparte." />
+    <Titulo titulo="Reportes" />
     <form className="panel filtros" onSubmit={(e) => {
       e.preventDefault();
       const datos = new FormData(e.currentTarget);
