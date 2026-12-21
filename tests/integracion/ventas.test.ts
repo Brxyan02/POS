@@ -293,4 +293,36 @@ describe("ventas", () => {
     await expect(pool.query("UPDATE correlativos_venta SET ultimo = 99 WHERE serie = 'I001'")).rejects.toThrow(inmutable);
     await expect(pool.query("TRUNCATE ventas CASCADE")).rejects.toThrow(inmutable);
   });
+
+  it("cotiza el total con los descuentos aplicados sin registrar nada", async () => {
+    await crearRegla({ tipo: "MONTO", valor: 1 });
+    const respuesta = await post(`${RUTA}/cotizacion`, { dni: DNI, lineas: [linea(varianteId, 2)] });
+    expect(respuesta.statusCode, respuesta.body).toBe(200);
+    expect(respuesta.json()).toMatchObject({
+      totalCentimos: 2001, descuentoVenta: { descuentoCentimos: 1 },
+      lineas: [{ varianteId, sku, importeCentimos: 2002, descuento: null }],
+    });
+    expect(await stock()).toBe(10);
+    expect((await get(RUTA)).json<{ datos: unknown[] }>().datos).toEqual([]);
+    await confirmar({ lineas: [linea(varianteId, 2)], pagos: [efectivo(2001)] });
+  });
+
+  it("solo cotiza en modo caja y con datos válidos", async () => {
+    expect((await post(`${RUTA}/cotizacion`, { dni: "123", lineas: [linea()] })).statusCode).toBe(400);
+    expect((await post(`${RUTA}/cotizacion`, { dni: DNI, lineas: [linea(randomUUID())] })).statusCode).toBe(404);
+    await como(app, admin, { method: "PUT", url: "/api/sesion/modo", payload: { modo: "ADMIN" } });
+    expect((await post(`${RUTA}/cotizacion`, { dni: DNI, lineas: [linea()] }, admin)).statusCode).toBe(403);
+  });
+
+  it("muestra los nombres de quien vende y de quien anula", async () => {
+    const { id } = await confirmar();
+    expect((await caja(otro)).statusCode).toBe(201);
+    expect((await anular(id, otro)).statusCode).toBe(200);
+    const esperado = { vendedorNombre: "Caja", anulacion: { usuarioNombre: "Caja" } };
+    expect((await get(`${RUTA}/${id}`)).json()).toMatchObject(esperado);
+    expect((await get(`${RUTA}/${id}/comprobante`)).json()).toMatchObject(esperado);
+    expect((await get(RUTA)).json<{ datos: unknown[] }>().datos).toMatchObject([
+      { vendedorNombre: "Caja", anuladorNombre: "Caja" },
+    ]);
+  });
 });

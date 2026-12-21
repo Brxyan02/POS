@@ -90,9 +90,9 @@ function liquidarPagos(pagos: readonly PagoSolicitado[], total: number): PagoVen
   return pagos.map(liquidarPago);
 }
 
-export function liquidarVenta(
-  cotizadas: readonly LineaCotizada[], descuento: DescuentoVenta, pagos: readonly PagoSolicitado[],
-): LiquidacionVenta {
+export function cotizarVenta(
+  cotizadas: readonly LineaCotizada[], descuento: DescuentoVenta,
+): Omit<LiquidacionVenta, "pagos"> {
   const porLinea = new Map<number, DescuentoAplicado>();
   if (descuento.objetivo === "ITEM") {
     for (const { indiceLinea, ...ahorro } of descuento.lineas) porLinea.set(indiceLinea, ahorro);
@@ -107,5 +107,12 @@ export function liquidarVenta(
     : null;
   const totalCentimos = lineas.reduce((total, linea) => total + linea.importeCentimos, 0) -
     (descuentoVenta?.descuentoCentimos ?? 0);
-  return { lineas, descuentoVenta, totalCentimos, pagos: liquidarPagos(pagos, totalCentimos) };
+  return { lineas, descuentoVenta, totalCentimos };
+}
+
+export function liquidarVenta(
+  cotizadas: readonly LineaCotizada[], descuento: DescuentoVenta, pagos: readonly PagoSolicitado[],
+): LiquidacionVenta {
+  const cotizacion = cotizarVenta(cotizadas, descuento);
+  return { ...cotizacion, pagos: liquidarPagos(pagos, cotizacion.totalCentimos) };
 }

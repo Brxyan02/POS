@@ -5,12 +5,12 @@ import { exigirSesionCajaAbierta, registrarPagosVenta, registrarReembolsoAnulaci
 import { bloquearVariantesParaVenta } from "../../catalogo/index.ts";
 import { buscarCliente, type Cliente, type ServicioClientes } from "../../clientes/index.ts";
 import { calcularDescuentoVenta } from "../../descuentos/index.ts";
-import { esUsuarioActivoBloqueando, type Usuario } from "../../identidad/index.ts";
+import { esUsuarioActivoBloqueando, nombresDeUsuarios, type Usuario } from "../../identidad/index.ts";
 import { descontarStockVenta, devolverStockAnulacion } from "../../inventario/index.ts";
 import type { Consultable } from "../../shared/base-datos/consultable.ts";
 import { conTransaccion } from "../../shared/base-datos/transaccion.ts";
 import { ErrorDominio } from "../../shared/errores.ts";
-import { CobroRepetido, liquidarVenta, type ClienteVenta, type LineaSolicitada, type PagoSolicitado, type Venta } from "../dominio/venta.ts";
+import { CobroRepetido, cotizarVenta, liquidarVenta, type ClienteVenta, type LineaSolicitada, type PagoSolicitado, type Venta } from "../dominio/venta.ts";
 import * as ventas from "../infraestructura/repositorioVentas.ts";
 
 interface DatosCobro {
@@ -64,7 +64,19 @@ async function auditarDescuentos(db: pg.PoolClient, venta: Pick<Venta, "id" | "v
 }
 
 export function crearServicioVentas({ pool, clientes, ahora }: OpcionesVentas) {
-  async function consultar(actor: Usuario, id: string): Promise<Venta> {
+  async function listar(actor: Usuario, consulta: ventas.ConsultaVentas) {
+    const pagina = await ventas.listar(pool, alcanceLectura(actor), consulta);
+    const nombres = await nombresDeUsuarios(pool, pagina.datos.flatMap(({ vendedorId, anuladorId }) =>
+      anuladorId === null ? [vendedorId] : [vendedorId, anuladorId]));
+    const datos = pagina.datos.map(({ anuladorId, ...venta }) => ({
+      ...venta,
+      vendedorNombre: nombres.get(venta.vendedorId) ?? null,
+      anuladorNombre: anuladorId === null ? null : nombres.get(anuladorId) ?? null,
+    }));
+    return { ...pagina, datos };
+  }
+
+  async function consultar(actor: Usuario, id: string) {
     const { dni, ...cabecera } = await ventas.cabecera(pool, id, alcanceLectura(actor));
     const [cliente, lineas, pagos] = await Promise.all([
       buscarCliente(pool, dni),
@@ -72,12 +84,26 @@ export function crearServicioVentas({ pool, clientes, ahora }: OpcionesVentas) {
       ventas.pagos(pool, id),
     ]);
     if (cliente === undefined) throw new Error("No se encontró el cliente de la venta");
-    return { ...cabecera, cliente: presentarCliente(cliente), lineas, pagos };
+    const { anulacion, vendedorId } = cabecera;
+    const nombres = await nombresDeUsuarios(pool, anulacion === null ? [vendedorId] : [vendedorId, anulacion.usuarioId]);
+    return {
+      ...cabecera, cliente: presentarCliente(cliente), lineas, pagos,
+      vendedorNombre: nombres.get(vendedorId) ?? null,
+      anulacion: anulacion === null ? null : { ...anulacion, usuarioNombre: nombres.get(anulacion.usuarioId) ?? null },
+    };
   }
 
   return {
-    listar: (actor: Usuario, consulta: ventas.ConsultaVentas) => ventas.listar(pool, alcanceLectura(actor), consulta),
+    listar,
     consultar,
+
+    cotizar(dni: string, lineas: readonly LineaSolicitada[]) {
+      return conTransaccion(pool, async (db) => {
+        const cotizadas = await cotizar(db, lineas);
+        const descuento = await calcularDescuentoVenta(db, { lineas: cotizadas, dni, instante: ahora() });
+        return cotizarVenta(cotizadas, descuento);
+      });
+    },
 
     async comprobante(actor: Usuario, id: string) {
       const venta = await consultar(actor, id);
