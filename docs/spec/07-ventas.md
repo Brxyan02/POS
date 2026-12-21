@@ -9,7 +9,8 @@
 - **Anulación:** usuario que anula, sesión de quien anula, motivo, fecha.
 
 ## Reglas
-- Una venta tiene al menos una línea y al menos un pago.
+- Una venta tiene al menos una línea y al menos un pago. Cada variante aparece en una sola línea.
+- Si los descuentos dejan el total en cero, se registra un único pago en EFECTIVO de cero.
 - La suma de pagos es igual al total. En efectivo puede recibirse más y se calcula el vuelto.
 - El precio incluye IGV. `base = round(total * 100 / 118)` e `igv = total − base`.
 - La serie interna es `I001` y el correlativo es consecutivo y sin saltos.

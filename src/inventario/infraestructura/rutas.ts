@@ -7,7 +7,7 @@ import { MAX_STOCK } from "../dominio/inventario.ts";
 import { listarMovimientos, listarStock, type Pagina } from "./repositorioInventario.ts";
 
 const RUTA = "/api/inventario";
-const parametros = z.object({ id: z.uuid() });
+const parametros = z.object({ id: z.uuid().transform((valor) => valor.toLowerCase()) });
 const motivo = z.string().trim().min(1).max(240).refine((valor) => !valor.includes("\0"));
 const entero = z.number().int().max(MAX_STOCK);
 const ingreso = z.strictObject({ cantidad: entero.min(1), motivo });

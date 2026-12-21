@@ -56,6 +56,10 @@ export function calcularDescuento(
   const totalBruto = importes.reduce((total, { importe }) => total + importe, 0n);
   if (totalBruto > BigInt(Number.MAX_SAFE_INTEGER)) throw new ErrorDominio("INVALIDO", "Total fuera de rango");
 
+  if (new Set(importes.map(({ varianteId }) => varianteId)).size !== importes.length) {
+    throw new ErrorDominio("INVALIDO", "Cada variante debe ir en una sola línea");
+  }
+
   const reglasVenta: ReglaDescuento[] = [];
   const reglasPorVariante = new Map<string, ReglaDescuento[]>();
   for (const regla of reglas) {

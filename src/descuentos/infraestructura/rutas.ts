@@ -7,7 +7,7 @@ import { AUDIENCIAS, OBJETIVOS, TIPOS, VALOR_MAXIMO } from "../dominio/descuento
 import { buscar, listar } from "./repositorioDescuentos.ts";
 
 const RUTA = "/api/descuentos";
-const parametrosId = z.object({ id: z.uuid() });
+const parametrosId = z.object({ id: z.uuid().transform((valor) => valor.toLowerCase()) });
 const enteroConsulta = (maximo: number) => z.string().regex(/^\d+$/u).transform(Number).pipe(z.number().int().min(1).max(maximo));
 const consulta = z.strictObject({ pagina: enteroConsulta(100_000).default(1), limite: enteroConsulta(100).default(20) });
 const fecha = z.iso.datetime({ offset: true }).transform((valor) => new Date(valor)).pipe(z.date()).nullable();
