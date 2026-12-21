@@ -15,6 +15,7 @@ import {
   registrarRutasIdentidad,
   type ProveedorIdentidad,
 } from "./identidad/index.ts";
+import { registrarRutasInventario } from "./inventario/index.ts";
 import { ErrorDominio, type CodigoError } from "./shared/errores.ts";
 
 const ESTADOS: Record<CodigoError, number> = {
@@ -106,6 +107,7 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
     cookieSegura: opciones.origenPublico.startsWith("https://"),
   });
   registrarRutasCatalogo(app, { pool: opciones.pool, autenticar });
+  registrarRutasInventario(app, { pool: opciones.pool, autenticar });
 
   const clientes = crearServicioClientes({
     pool: opciones.pool,
