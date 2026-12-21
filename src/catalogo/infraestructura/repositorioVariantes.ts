@@ -3,7 +3,7 @@ import { generarCodigos, type DatosVariante, type Variante, type VarianteCatalog
 import type { ConsultaCatalogo } from "./paginacion.ts";
 
 const VARIANTE = `v.id, v.producto_id AS "productoId", v.sku, v.codigo_barras AS "codigoBarras", v.atributos,
-                  v.precio_centimos AS "precioCentimos"`;
+                  v.precio_centimos AS "precioCentimos", v.imagen`;
 const TABLAS = "variantes v JOIN productos p ON p.id = v.producto_id";
 
 export async function listarVariantes(db: Consultable, consulta: ConsultaCatalogo): Promise<VarianteCatalogo[]> {
@@ -64,9 +64,9 @@ export async function insertarVariante(db: Consultable, productoId: string, dato
   if (fila === undefined) throw new Error("No se devolvió el correlativo de variante");
   const { sku, codigoBarras } = generarCodigos(fila.correlativo);
   const resultado = await db.query<Variante>(
-    `INSERT INTO variantes AS v (producto_id, sku, codigo_barras, atributos, precio_centimos)
-     VALUES ($1, $2, $3, $4, $5) RETURNING ${VARIANTE}, v.activo`,
-    [productoId, sku, codigoBarras, datos.atributos, datos.precioCentimos],
+    `INSERT INTO variantes AS v (producto_id, sku, codigo_barras, atributos, precio_centimos, imagen)
+     VALUES ($1, $2, $3, $4, $5, $6) RETURNING ${VARIANTE}, v.activo`,
+    [productoId, sku, codigoBarras, datos.atributos, datos.precioCentimos, datos.imagen ?? null],
   );
   const variante = resultado.rows[0];
   if (variante === undefined) throw new Error("No se devolvió la variante insertada");
@@ -74,7 +74,7 @@ export async function insertarVariante(db: Consultable, productoId: string, dato
 }
 
 export async function actualizarVariante(db: Consultable, variante: Variante): Promise<void> {
-  await db.query("UPDATE variantes SET atributos = $2, precio_centimos = $3, activo = $4 WHERE id = $1", [
-    variante.id, variante.atributos, variante.precioCentimos, variante.activo,
+  await db.query("UPDATE variantes SET atributos = $2, precio_centimos = $3, activo = $4, imagen = $5 WHERE id = $1", [
+    variante.id, variante.atributos, variante.precioCentimos, variante.activo, variante.imagen,
   ]);
 }

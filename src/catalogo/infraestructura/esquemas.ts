@@ -24,6 +24,7 @@ const datosVariante = z.strictObject({
     nombre,
   ).refine((datos) => Object.keys(datos).length <= 30),
   precioCentimos: z.number().int().min(1).max(2_147_483_647),
+  imagen: datosProducto.shape.imagen.exactOptional(),
 });
 
 export const parametrosId = z.object({ id: z.uuid() });
@@ -44,6 +45,7 @@ export const cuerpoVariante = datosVariante.extend({ productoId: z.uuid() });
 export const cuerpoCambiosVariante = z.strictObject({
   atributos: datosVariante.shape.atributos.exactOptional(),
   precioCentimos: datosVariante.shape.precioCentimos.exactOptional(),
+  imagen: datosProducto.shape.imagen.exactOptional(),
   activo: z.boolean().exactOptional(),
 }).refine((cambios) => Object.keys(cambios).length > 0);
 

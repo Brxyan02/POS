@@ -297,3 +297,7 @@ body { color: var(--tinta); background: var(--papel); }
 .temporal { font-family: ui-monospace, monospace; user-select: all; }
 .ingreso-caja .modos button { min-height: 40px; }
 .ingreso-caja .formulario .acciones .boton { flex: 1; }
+.subir-foto { display: flex; gap: .85rem; align-items: flex-start; }
+.subir-foto .foto { width: 84px; height: 84px; flex-basis: 84px; }
+.subir-foto > div { display: grid; gap: .4rem; justify-items: start; min-width: 0; }
+.subir-foto input[type="file"] { padding: .4rem; }
