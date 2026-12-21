@@ -24,3 +24,10 @@
 - **CAT-07** La búsqueda encuentra por nombre, marca, SKU o código de barras.
 - **CAT-08** Cambiar el precio de una variante genera un evento de auditoría con el valor anterior y el nuevo.
 - **CAT-09** La imagen es opcional y, si falta, la interfaz muestra una imagen por defecto.
+
+## API
+- `/api/categorias`, `/api/productos` y `/api/variantes` admiten lectura de colección y por ID. Los listados reciben `q`, `pagina` (desde 1) y `limite` (20 por defecto, máximo 100), y devuelven `{ datos, pagina, limite, hayMas }`. La búsqueda es por subcadena y no distingue mayúsculas.
+- Un ADMIN puede crear con `POST` y editar con `PATCH /:id`. Al crear un producto se envían sus variantes iniciales; para agregar una luego se usa `POST /api/variantes` con `productoId`. Los códigos no se pueden editar y no hay rutas de borrado.
+- Productos y variantes se consultan activos por defecto. Desactivar un producto oculta todas sus variantes sin cambiar el estado individual de cada una. Para gestión, un ADMIN puede usar `incluirInactivos=true`. El detalle de producto incluye sus variantes visibles.
+- `imagen` acepta una URL HTTP(S) o una ruta, sin subida de archivos. Si no hay imagen se devuelve `null` y la interfaz usa su imagen por defecto.
+- `obtenerVariantes(db, ids)` incluye registros inactivos para uso interno. Su campo `activo` requiere que tanto la variante como su producto estén activos; los IDs inexistentes se omiten.
