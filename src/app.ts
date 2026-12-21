@@ -1,0 +1,85 @@
+import cookie from "@fastify/cookie";
+import rateLimit from "@fastify/rate-limit";
+import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
+import type pg from "pg";
+import { z } from "zod";
+import {
+  crearServicioSesiones,
+  crearServicioUsuarios,
+  registrarRutasIdentidad,
+  type ProveedorIdentidad,
+} from "./identidad/index.ts";
+import { ErrorDominio, type CodigoError } from "./shared/errores.ts";
+
+const ESTADOS: Record<CodigoError, number> = {
+  NO_AUTENTICADO: 401,
+  PROHIBIDO: 403,
+  NO_ENCONTRADO: 404,
+  CONFLICTO: 409,
+  INVALIDO: 400,
+};
+
+const METODOS_SEGUROS = new Set(["GET", "HEAD", "OPTIONS"]);
+
+export interface OpcionesApp {
+  pool: pg.Pool;
+  proveedor: ProveedorIdentidad | undefined;
+  secretoCookie: string;
+  origenPublico: string;
+  correoAdminInicial: string | undefined;
+  minutosInactividad: number;
+  ahora?: () => Date;
+  registrar?: boolean;
+}
+
+export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> {
+  const registro = {
+    serializers: {
+      req: (peticion: FastifyRequest) => ({ method: peticion.method, url: peticion.url.split("?")[0] ?? "" }),
+    },
+  };
+  const app = Fastify({ logger: opciones.registrar === true ? registro : false });
+  await app.register(cookie, { secret: opciones.secretoCookie });
+  await app.register(rateLimit, { global: false });
+
+  app.addHook("onRequest", (peticion, _respuesta, siguiente) => {
+    const origen = peticion.headers.origin;
+    const sitio = peticion.headers["sec-fetch-site"];
+    const ajeno =
+      (origen !== undefined && origen !== opciones.origenPublico) || sitio === "cross-site" || sitio === "same-site";
+    const rechazado = !METODOS_SEGUROS.has(peticion.method) && ajeno;
+    siguiente(rechazado ? new ErrorDominio("PROHIBIDO", "Origen no permitido") : undefined);
+  });
+
+  app.addHook("onSend", (_peticion, respuesta, contenido, siguiente) => {
+    respuesta.header("cache-control", "no-store");
+    siguiente(null, contenido);
+  });
+
+  app.setErrorHandler((error, peticion, respuesta) => {
+    if (error instanceof ErrorDominio) {
+      return respuesta.status(ESTADOS[error.codigo]).send({ codigo: error.codigo, mensaje: error.message });
+    }
+    if (error instanceof z.ZodError) {
+      return respuesta.status(400).send({ codigo: "INVALIDO", mensaje: "Datos inválidos" });
+    }
+    const estado = (error as { statusCode?: number }).statusCode ?? 500;
+    if (estado < 500) return respuesta.status(estado).send({ codigo: "INVALIDO", mensaje: "Solicitud rechazada" });
+    peticion.log.error(error);
+    return respuesta.status(500).send({ codigo: "INTERNO", mensaje: "Error interno" });
+  });
+
+  registrarRutasIdentidad(app, {
+    sesiones: crearServicioSesiones({
+      pool: opciones.pool,
+      correoAdminInicial: opciones.correoAdminInicial,
+      minutosInactividad: opciones.minutosInactividad,
+      ahora: opciones.ahora ?? (() => new Date()),
+    }),
+    usuarios: crearServicioUsuarios(opciones.pool),
+    proveedor: opciones.proveedor,
+    cookieSegura: opciones.origenPublico.startsWith("https://"),
+  });
+
+  return app;
+}
