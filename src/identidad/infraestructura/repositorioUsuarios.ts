@@ -2,7 +2,7 @@ import type { Consultable } from "../../shared/base-datos/consultable.ts";
 import { ErrorDominio } from "../../shared/errores.ts";
 import type { Rol, Usuario } from "../dominio/usuario.ts";
 
-const COLUMNAS = "id, correo, nombre, rol, activo";
+const COLUMNAS = `id, correo, usuario, nombre, rol, activo, debe_cambiar_clave AS "debeCambiarClave"`;
 
 export async function buscarPorCorreo(db: Consultable, correo: string): Promise<Usuario | undefined> {
   const resultado = await db.query<Usuario>(`SELECT ${COLUMNAS} FROM usuarios WHERE correo = $1`, [correo]);
@@ -37,7 +37,7 @@ export async function buscarPorIdParaActualizar(db: Consultable, id: string): Pr
 }
 
 export async function listar(db: Consultable): Promise<Usuario[]> {
-  const resultado = await db.query<Usuario>(`SELECT ${COLUMNAS} FROM usuarios ORDER BY correo`);
+  const resultado = await db.query<Usuario>(`SELECT ${COLUMNAS} FROM usuarios ORDER BY nombre, id`);
   return resultado.rows;
 }
 
@@ -69,4 +69,65 @@ export async function actualizar(db: Consultable, usuario: Usuario): Promise<voi
     usuario.rol,
     usuario.activo,
   ]);
+}
+
+export async function insertarLocal(
+  db: Consultable,
+  datos: { usuario: string; nombre: string; rol: Rol; claveHash: string },
+): Promise<Usuario> {
+  const resultado = await db.query<Usuario>(
+    `INSERT INTO usuarios (usuario, nombre, rol, clave_hash, debe_cambiar_clave) VALUES ($1, $2, $3, $4, true)
+     ON CONFLICT (usuario) DO NOTHING RETURNING ${COLUMNAS}`,
+    [datos.usuario, datos.nombre, datos.rol, datos.claveHash],
+  );
+  const usuario = resultado.rows[0];
+  if (usuario === undefined) throw new ErrorDominio("CONFLICTO", "Ese usuario ya existe");
+  return usuario;
+}
+
+export async function registrarIntento(
+  db: Consultable,
+  usuario: string,
+  ahora: Date,
+  maximo: number,
+  bloqueoHasta: Date,
+): Promise<{ id: string; claveHash: string; intentos: number } | undefined> {
+  const resultado = await db.query<{ id: string; claveHash: string; intentos: number }>(
+    `UPDATE usuarios SET
+        intentos_fallidos = CASE WHEN bloqueado_hasta IS NULL THEN intentos_fallidos + 1 ELSE 1 END,
+        bloqueado_hasta = CASE WHEN bloqueado_hasta IS NULL AND intentos_fallidos + 1 >= $3 THEN $4::timestamptz END
+      WHERE usuario = $1 AND activo AND clave_hash IS NOT NULL AND (bloqueado_hasta IS NULL OR bloqueado_hasta <= $2)
+  RETURNING id, clave_hash AS "claveHash", intentos_fallidos AS intentos`,
+    [usuario, ahora, maximo, bloqueoHasta],
+  );
+  return resultado.rows[0];
+}
+
+export async function confirmarIngreso(db: Consultable, id: string, claveHash: string): Promise<Usuario | undefined> {
+  const resultado = await db.query<Usuario>(
+    `UPDATE usuarios SET intentos_fallidos = 0, bloqueado_hasta = NULL
+      WHERE id = $1 AND activo AND clave_hash = $2 RETURNING ${COLUMNAS}`,
+    [id, claveHash],
+  );
+  return resultado.rows[0];
+}
+
+export async function cambiarClave(
+  db: Consultable,
+  datos: { id: string; anterior: string; claveHash: string },
+): Promise<boolean> {
+  const resultado = await db.query(
+    `UPDATE usuarios SET clave_hash = $3, debe_cambiar_clave = false, intentos_fallidos = 0, bloqueado_hasta = NULL
+      WHERE id = $1 AND clave_hash = $2`,
+    [datos.id, datos.anterior, datos.claveHash],
+  );
+  return resultado.rowCount === 1;
+}
+
+export async function restablecerClave(db: Consultable, id: string, claveHash: string): Promise<void> {
+  await db.query(
+    `UPDATE usuarios SET clave_hash = $2, debe_cambiar_clave = true, intentos_fallidos = 0, bloqueado_hasta = NULL
+      WHERE id = $1`,
+    [id, claveHash],
+  );
 }

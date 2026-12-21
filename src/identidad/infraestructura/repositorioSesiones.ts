@@ -35,7 +35,7 @@ export async function tocarYObtener(
     `UPDATE sesiones s SET ultima_actividad_en = $2
        FROM usuarios u
       WHERE s.token_hash = $1 AND u.id = s.usuario_id AND u.activo AND s.ultima_actividad_en > $3 AND s.creada_en > $4
-  RETURNING u.id, u.correo, u.nombre, u.rol, u.activo, s.modo`,
+  RETURNING u.id, u.correo, u.usuario, u.nombre, u.rol, u.activo, u.debe_cambiar_clave AS "debeCambiarClave", s.modo`,
     [hash(token), ahora, limites.actividadDesde, limites.creadaDesde],
   );
   const fila = resultado.rows[0];
@@ -61,4 +61,8 @@ export async function eliminarExpiradas(db: Consultable, limites: LimitesSesion)
     limites.actividadDesde,
     limites.creadaDesde,
   ]);
+}
+
+export async function eliminarOtras(db: Consultable, usuarioId: string, token: string): Promise<void> {
+  await db.query("DELETE FROM sesiones WHERE usuario_id = $1 AND token_hash <> $2", [usuarioId, hash(token)]);
 }

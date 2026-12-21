@@ -294,3 +294,6 @@ body { color: var(--tinta); background: var(--papel); }
   .riel-pie .boton-tema > span:not(.interruptor) { display: none; }
   .riel-pie .modos { grid-column: 1 / -1; }
 }
+.temporal { font-family: ui-monospace, monospace; user-select: all; }
+.ingreso-caja .modos button { min-height: 40px; }
+.ingreso-caja .formulario .acciones .boton { flex: 1; }

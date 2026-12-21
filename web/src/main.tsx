@@ -13,7 +13,8 @@ import { Clientes } from "./clientes.tsx";
 import { Reportes } from "./reportes.tsx";
 import { Auditoria } from "./auditoria.tsx";
 import { Perfil } from "./perfil.tsx";
-import { Cargando, Icon, Marca, type Icono } from "./ui.tsx";
+import { CambiarClave } from "./clave.tsx";
+import { Campo, Cargando, Formulario, Icon, Marca, campo, literal, type Icono } from "./ui.tsx";
 import { aplicarTemaInicial, BotonTema } from "./tema.tsx";
 import "./estilos.css";
 
@@ -34,6 +35,7 @@ function pedirModo(modo: Modo) {
 }
 
 async function aplicarModoPedido(sesion: Sesion, avisar: (aviso: string) => void): Promise<Sesion> {
+  if (sesion.usuario.debeCambiarClave) return sesion;
   const pedido = sessionStorage.getItem(MODO_PEDIDO);
   sessionStorage.removeItem(MODO_PEDIDO);
   if (pedido !== "ADMIN" && pedido !== "CAJA") return sesion;
@@ -44,21 +46,47 @@ async function aplicarModoPedido(sesion: Sesion, avisar: (aviso: string) => void
   return sesion.modo === pedido ? sesion : api<Sesion>("/api/sesion/modo", "PUT", { modo: pedido });
 }
 
-function Ingreso({ aviso }: { aviso: string }) {
+function Ingreso({ aviso, ingresado }: { aviso: string; ingresado: () => void }) {
   const errorIngreso = new URLSearchParams(window.location.search).get("ingreso") === "no-disponible"
     ? "No se pudo iniciar sesión. Verifica que tu cuenta esté autorizada e inténtalo de nuevo." : "";
   const detalle = aviso || errorIngreso;
+  const [destino, elegir] = useState<Modo>("CAJA");
   return <main className="ingreso">
     <div className="ingreso-caja">
       <Marca />
       <h1>Inicia sesión</h1>
-      <p>Elige cómo vas a trabajar y entra con tu cuenta de Google autorizada.</p>
       {detalle !== "" && <p role="alert" className="aviso error">{detalle}</p>}
-      <a className="boton primario ingreso-boton" href="/auth/google" onClick={() => { pedirModo("CAJA"); }}>
-        <Icon nombre="caja" /> Entrar a caja</a>
-      <a className="boton ingreso-boton" href="/auth/google" onClick={() => { pedirModo("ADMIN"); }}>
-        <Icon nombre="panel" /> Entrar como administrador</a>
+      <div className="modos" role="group" aria-label="Cómo vas a trabajar">
+        <button type="button" aria-pressed={destino === "CAJA"} onClick={() => { elegir("CAJA"); }}>Caja</button>
+        <button type="button" aria-pressed={destino === "ADMIN"} onClick={() => { elegir("ADMIN"); }}>Administrador</button>
+      </div>
+      <Formulario texto="Ingresar" guardar={async (datos) => {
+        await api("/auth/clave", "POST", { usuario: campo(datos, "usuario"), clave: literal(datos, "clave") });
+        pedirModo(destino);
+        ingresado();
+      }}>
+        <Campo nombre="Usuario"><input name="usuario" autoComplete="username" autoCapitalize="none" spellCheck={false}
+          pattern="[A-Za-z0-9._\-]{3,30}" maxLength={30} required /></Campo>
+        <Campo nombre="Contraseña"><input type="password" name="clave" autoComplete="current-password" maxLength={128} required /></Campo>
+      </Formulario>
+      <a className="boton ingreso-boton" href="/auth/google" onClick={() => { pedirModo(destino); }}>Entrar con Google</a>
       <BotonTema />
+    </div>
+  </main>;
+}
+
+function ClaveTemporal({ sesion, lista, salir }: { sesion: Sesion; lista: () => void; salir: () => void }) {
+  const [error, fallar] = useState("");
+  return <main className="ingreso">
+    <div className="ingreso-caja">
+      <Marca />
+      <h1>Crea tu contraseña</h1>
+      <p>Hola, {sesion.usuario.nombre}. Estás usando una contraseña temporal; cámbiala para continuar.</p>
+      {error !== "" && <p role="alert" className="aviso error">{error}</p>}
+      <CambiarClave usuario={sesion.usuario.usuario ?? ""} texto="Guardar y entrar" guardada={lista} />
+      <button type="button" className="boton" onClick={() => {
+        void api("/api/sesion", "DELETE").then(salir, (e: unknown) => { fallar(mensajeError(e)); });
+      }}>Salir</button>
     </div>
   </main>;
 }
@@ -193,7 +221,11 @@ function App() {
     <Marca /><Cargando error={error || undefined} />
     {error !== "" && <button className="boton" type="button" onClick={() => { fallar(""); reintentar((n) => n + 1); }}>Reintentar</button>}
   </main>;
-  return sesion === null ? <Ingreso aviso={aviso} /> : <Espacio sesion={sesion} avisoIngreso={avisoIngreso} actualizarSesion={cambiar} salir={() => { avisarIngreso(""); cambiar(null); }} />;
+  const recargar = () => { avisar(""); fallar(""); cambiar(undefined); reintentar((n) => n + 1); };
+  const salir = () => { avisarIngreso(""); cambiar(null); };
+  if (sesion === null) return <Ingreso aviso={aviso} ingresado={recargar} />;
+  if (sesion.usuario.debeCambiarClave) return <ClaveTemporal sesion={sesion} lista={recargar} salir={salir} />;
+  return <Espacio sesion={sesion} avisoIngreso={avisoIngreso} actualizarSesion={cambiar} salir={salir} />;
 }
 
 aplicarTemaInicial();

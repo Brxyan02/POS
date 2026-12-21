@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 
 export type Rol = "ADMIN" | "CAJERO";
 export type Modo = "ADMIN" | "CAJA";
-export interface Usuario { id: string; nombre: string; correo: string; rol: Rol; activo: boolean }
+export interface Usuario {
+  id: string; nombre: string; correo: string | null; usuario: string | null; rol: Rol; activo: boolean; debeCambiarClave: boolean;
+}
 export interface Sesion { usuario: Usuario; modo: Modo }
 export interface Pagina<T> { datos: T[]; hayMas: boolean }
 export interface Categoria { id: string; nombre: string }

@@ -9,6 +9,7 @@ import {
   type Rol,
   type Usuario,
 } from "../dominio/usuario.ts";
+import { cifrar, generarClaveTemporal } from "../infraestructura/claves.ts";
 import * as sesiones from "../infraestructura/repositorioSesiones.ts";
 import * as usuarios from "../infraestructura/repositorioUsuarios.ts";
 
@@ -34,6 +35,44 @@ export function crearServicioUsuarios(pool: Consultable) {
           nuevo: { rol: creado.rol },
         });
         return creado;
+      });
+    },
+
+    async crearLocal(
+      actor: Usuario,
+      datos: { usuario: string; nombre: string; rol: Rol },
+    ): Promise<{ usuario: Usuario; claveTemporal: string }> {
+      exigirAdmin(actor);
+      const claveTemporal = generarClaveTemporal();
+      const claveHash = await cifrar(claveTemporal);
+      return conTransaccion(pool, async (db) => {
+        if (!(await usuarios.esAdminActivoBloqueando(db, actor.id))) {
+          throw new ErrorDominio("PROHIBIDO", "Se requiere rol ADMIN");
+        }
+        const creado = await usuarios.insertarLocal(db, { ...datos, claveHash });
+        await registrarEvento(db, {
+          usuarioId: actor.id, accion: "USUARIO_CREADO", entidad: "usuario", entidadId: creado.id, nuevo: { rol: creado.rol },
+        });
+        return { usuario: creado, claveTemporal };
+      });
+    },
+
+    async restablecer(actor: Usuario, id: string): Promise<{ claveTemporal: string }> {
+      exigirAdmin(actor);
+      if (actor.id === id) throw new ErrorDominio("CONFLICTO", "Cambia tu propia contraseña desde tu perfil");
+      const claveTemporal = generarClaveTemporal();
+      const claveHash = await cifrar(claveTemporal);
+      return conTransaccion(pool, async (db) => {
+        if (!(await usuarios.esAdminActivoBloqueando(db, actor.id))) {
+          throw new ErrorDominio("PROHIBIDO", "Se requiere rol ADMIN");
+        }
+        const actual = await usuarios.buscarPorIdParaActualizar(db, id);
+        if (actual === undefined) throw new ErrorDominio("NO_ENCONTRADO", "Usuario no encontrado");
+        if (actual.usuario === null) throw new ErrorDominio("CONFLICTO", "Esa cuenta entra con Google");
+        await usuarios.restablecerClave(db, id, claveHash);
+        await sesiones.eliminarDeUsuario(db, id);
+        await registrarEvento(db, { usuarioId: actor.id, accion: "CLAVE_RESTABLECIDA", entidad: "usuario", entidadId: id });
+        return { claveTemporal };
       });
     },
 

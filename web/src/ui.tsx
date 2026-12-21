@@ -61,6 +61,11 @@ export function Monto({ nombre, predeterminado }: { nombre: string; predetermina
     placeholder="0.00" defaultValue={predeterminado} maxLength={18} required /></Campo>;
 }
 
+export function literal(datos: FormData, clave: string): string {
+  const valor = datos.get(clave);
+  return typeof valor === "string" ? valor : "";
+}
+
 export function campo(datos: FormData, clave: string): string {
   const valor = datos.get(clave);
   return typeof valor === "string" ? valor.trim() : "";
