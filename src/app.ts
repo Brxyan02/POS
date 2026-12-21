@@ -4,6 +4,7 @@ import staticFiles from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";
+import { registrarRutasAuditoria } from "./auditoria/index.ts";
 import { registrarRutasCatalogo } from "./catalogo/index.ts";
 import {
   consultarDniNoDisponible, crearServicioClientes, registrarReintentosClientes, type ConsultarDni, type ServicioClientes,
@@ -18,6 +19,7 @@ import {
   type ProveedorIdentidad,
 } from "./identidad/index.ts";
 import { registrarRutasInventario } from "./inventario/index.ts";
+import { registrarRutasReportes } from "./reportes/index.ts";
 import { ErrorDominio, type CodigoError } from "./shared/errores.ts";
 import { registrarRutasVentas } from "./ventas/index.ts";
 
@@ -129,6 +131,8 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
   registrarRutasCaja(app, { pool: opciones.pool, autenticar });
   registrarRutasDescuentos(app, { pool: opciones.pool, autenticar });
   registrarRutasVentas(app, { pool: opciones.pool, autenticar, clientes, ahora });
+  registrarRutasAuditoria(app, { pool: opciones.pool, autenticar });
+  registrarRutasReportes(app, { pool: opciones.pool, autenticar, ahora });
 
   if (opciones.directorioWeb !== undefined) {
     await app.register(staticFiles, {

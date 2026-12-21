@@ -19,6 +19,7 @@
     "db:down": "docker compose down",
     "db:migrate": "node scripts/migrar.ts up",
     "db:rollback": "node scripts/migrar.ts down",
+    "seed": "node scripts/seed.ts",
     "dev": "NODE_ENV=development node --watch src/index.ts",
     "start": "node src/index.ts",
     "build:web": "vite build --config web/vite.config.ts",

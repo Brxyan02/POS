@@ -1,6 +1,6 @@
-import type pg from "pg";
 import { registrarEvento } from "../../auditoria/index.ts";
 import { esAdminActivoBloqueando, esUsuarioActivoBloqueando, type Usuario } from "../../identidad/index.ts";
+import type { Consultable } from "../../shared/base-datos/consultable.ts";
 import { conTransaccion } from "../../shared/base-datos/transaccion.ts";
 import { ErrorDominio } from "../../shared/errores.ts";
 import { exigirEfectivoDisponible, exigirMontoValido, type DatosMovimientoCaja } from "../dominio/caja.ts";
@@ -10,7 +10,7 @@ function alcanceLectura(actor: Usuario): string | null {
   return actor.rol === "ADMIN" ? null : actor.id;
 }
 
-export function crearServicioCaja(pool: pg.Pool) {
+export function crearServicioCaja(pool: Consultable, ahora?: () => Date) {
   return {
     listar: (actor: Usuario) => caja.listar(pool, alcanceLectura(actor)),
 
@@ -23,7 +23,7 @@ export function crearServicioCaja(pool: pg.Pool) {
 
     abrir(usuarioId: string, montoInicial: number) {
       return conTransaccion(pool, async (db) => {
-        const id = await caja.insertar(db, usuarioId, montoInicial);
+        const id = await caja.insertar(db, usuarioId, montoInicial, ahora?.());
         await registrarEvento(db, {
           usuarioId,
           accion: "CAJA_ABIERTA",
@@ -65,7 +65,7 @@ export function crearServicioCaja(pool: pg.Pool) {
         if (actual.usuarioId !== actor.id && motivo === undefined) {
           throw new ErrorDominio("INVALIDO", "Se requiere un motivo para cerrar una sesión ajena");
         }
-        await caja.cerrar(db, id, efectivoContado);
+        await caja.cerrar(db, id, efectivoContado, ahora?.());
         const cerrada = await caja.buscar(db, id, alcance);
         await registrarEvento(db, {
           usuarioId: actor.id,

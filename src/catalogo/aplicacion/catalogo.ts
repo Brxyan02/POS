@@ -1,6 +1,7 @@
 import type pg from "pg";
 import { registrarEvento } from "../../auditoria/index.ts";
 import { esAdminActivoBloqueando, type Usuario } from "../../identidad/index.ts";
+import type { Consultable } from "../../shared/base-datos/consultable.ts";
 import { conTransaccion } from "../../shared/base-datos/transaccion.ts";
 import { ErrorDominio } from "../../shared/errores.ts";
 import type { DatosProducto, DatosVariante, Producto, ProductoConVariantes, Variante } from "../dominio/catalogo.ts";
@@ -8,9 +9,8 @@ import * as categorias from "../infraestructura/repositorioCategorias.ts";
 import * as productos from "../infraestructura/repositorioProductos.ts";
 import * as variantes from "../infraestructura/repositorioVariantes.ts";
 
-function estadoProducto(producto: Producto) {
-  const { nombre, marca, categoriaId, descripcion, imagen, activo } = producto;
-  return { nombre, marca, categoriaId, descripcion, imagen: imagen?.split(/[?#]/u, 1)[0] ?? null, activo };
+function estadoProducto({ nombre, marca, categoriaId, activo }: Producto) {
+  return { nombre, marca, categoriaId, activo };
 }
 
 function cambiaronAtributos(anteriores: DatosVariante["atributos"], nuevos: DatosVariante["atributos"]): boolean {
@@ -19,7 +19,7 @@ function cambiaronAtributos(anteriores: DatosVariante["atributos"], nuevos: Dato
   return entradas.length !== mapa.size || entradas.some(([clave, valor]) => mapa.get(clave) !== valor);
 }
 
-export function crearServicioCatalogo(pool: pg.Pool) {
+export function crearServicioCatalogo(pool: Consultable) {
   function escribir<T>(actor: Usuario, operacion: (db: pg.PoolClient) => Promise<T>): Promise<T> {
     return conTransaccion(pool, async (db) => {
       if (!(await esAdminActivoBloqueando(db, actor.id))) throw new ErrorDominio("PROHIBIDO", "Se requiere rol ADMIN");
@@ -94,7 +94,8 @@ export function crearServicioCatalogo(pool: pg.Pool) {
           : nuevo.activo ? "PRODUCTO_REACTIVADO" : "PRODUCTO_DESACTIVADO";
         await registrarEvento(db, {
           usuarioId: actor.id, accion, entidad: "producto", entidadId: id,
-          anterior: estadoProducto(anterior), nuevo: estadoProducto(nuevo),
+          anterior: estadoProducto(anterior),
+          nuevo: { ...estadoProducto(nuevo), cambioImagen: anterior.imagen !== nuevo.imagen, cambioDescripcion: anterior.descripcion !== nuevo.descripcion },
         });
         return nuevo;
       });

@@ -1,4 +1,4 @@
-import type pg from "pg";
+import type { Consultable } from "../../shared/base-datos/consultable.ts";
 import { validarDni, type Cliente } from "../dominio/cliente.ts";
 import * as repositorio from "../infraestructura/repositorioClientes.ts";
 import type { ConsultarDni, ResultadoConsultaDni } from "./consultaDni.ts";
@@ -9,7 +9,7 @@ const ESPERA_NO_RECONOCIDO_MS = 24 * 60 * MINUTO_MS;
 const TAMANO_LOTE = 5;
 
 interface OpcionesClientes {
-  pool: pg.Pool;
+  pool: Consultable;
   consultarDni: ConsultarDni;
   ahora: () => Date;
   limitePorMinuto?: number;

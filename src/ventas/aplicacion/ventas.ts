@@ -7,6 +7,7 @@ import { buscarCliente, type Cliente, type ServicioClientes } from "../../client
 import { calcularDescuentoVenta } from "../../descuentos/index.ts";
 import { esUsuarioActivoBloqueando, type Usuario } from "../../identidad/index.ts";
 import { descontarStockVenta, devolverStockAnulacion } from "../../inventario/index.ts";
+import type { Consultable } from "../../shared/base-datos/consultable.ts";
 import { conTransaccion } from "../../shared/base-datos/transaccion.ts";
 import { ErrorDominio } from "../../shared/errores.ts";
 import { CobroRepetido, liquidarVenta, type ClienteVenta, type LineaSolicitada, type PagoSolicitado, type Venta } from "../dominio/venta.ts";
@@ -20,7 +21,7 @@ interface DatosCobro {
 }
 
 interface OpcionesVentas {
-  pool: pg.Pool;
+  pool: Consultable;
   clientes: ServicioClientes;
   ahora: () => Date;
 }
