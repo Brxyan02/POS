@@ -71,6 +71,14 @@ pnpm start
 
 Variables opcionales: `PUBLIC_ORIGIN` (obligatoriamente HTTPS fuera de localhost), `HOST`, `PORT`, `SESSION_INACTIVITY_MINUTES`, y `RENIEC_API_URL` junto con `RENIEC_API_TOKEN`. Sin las dos últimas, los clientes quedan con el nombre pendiente.
 
+## Despliegue en Render
+
+Servicio web Node con PostgreSQL de Render.
+
+- Build: `pnpm install --frozen-lockfile --prod=false && pnpm build:web`
+- Start: `node scripts/migrar.ts up && node src/index.ts`
+- Variables: `NODE_VERSION=24`, `HOST=0.0.0.0`, `DATABASE_URL` (URL interna de la base), `PUBLIC_ORIGIN` (la URL https del servicio), `SESSION_SECRET` (32 caracteres o más), y opcionalmente `ADMIN_EMAIL`, `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
+
 ## Pruebas y controles
 
 ```sh
