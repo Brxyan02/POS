@@ -4,7 +4,9 @@ import { mensajeError, subirImagen } from "./api.ts";
 const LADO = 600;
 
 async function reducir(archivo: File): Promise<Blob> {
-  const original = await createImageBitmap(archivo);
+  const original = await createImageBitmap(archivo).catch(() => {
+    throw new Error("No pudimos leer esa imagen. Usa un archivo JPG, PNG o WebP.");
+  });
   const escala = Math.min(1, LADO / Math.max(original.width, original.height));
   const lienzo = document.createElement("canvas");
   lienzo.width = Math.max(1, Math.round(original.width * escala));
