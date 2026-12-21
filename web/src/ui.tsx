@@ -1,7 +1,8 @@
 import { useId, useLayoutEffect, useRef, useState, type SubmitEvent, type ReactNode } from "react";
 import { mensajeError } from "./api.ts";
 
-export type Icono = "caja" | "venta" | "historial" | "catalogo" | "stock" | "descuentos" | "usuarios" | "reportes" | "salir" | "chip" | "mas";
+export type Icono = "caja" | "venta" | "historial" | "catalogo" | "stock" | "descuentos" | "usuarios" | "reportes" | "salir" | "chip" | "mas" |
+  "panel" | "clientes" | "auditoria" | "perfil";
 const trazos = new Map<Icono, string>(Object.entries({
   caja: "M3 5h18v14H3z M3 10h18 M9 15h6",
   venta: "M3 4h2l2 11h12l2-8H6 M9 20h.01 M18 20h.01",
@@ -14,6 +15,10 @@ const trazos = new Map<Icono, string>(Object.entries({
   salir: "M11 3H4v18h7 M9 12h12 M17 8l4 4-4 4",
   chip: "M5 5h14v14H5z M9 9h6v6H9z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3",
   mas: "M12 5v14 M5 12h14",
+  panel: "M3 3h8v10H3z M13 3h8v6h-8z M13 11h8v10h-8z M3 15h8v6H3z",
+  clientes: "M3 5h18v14H3z M11 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0z M6 16c1-3 5-3 6 0 M15 10h3 M15 14h3",
+  auditoria: "M5 3h10l4 4v14H5z M15 3v5h4 M8 12l2 2 4-4 M8 17h8",
+  perfil: "M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0z M5 21a7 7 0 0 1 14 0",
 } satisfies Record<Icono, string>).map(([nombre, trazo]) => [nombre as Icono, trazo]));
 
 export function Icon({ nombre }: { nombre: Icono }) {
