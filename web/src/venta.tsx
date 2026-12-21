@@ -17,9 +17,8 @@ function importe(texto: string): number | null {
   try { return aCentimos(texto); } catch { return null; }
 }
 
-function Imagen({ producto }: { producto: Producto | undefined }) {
+function Imagen({ imagen }: { imagen: string | null }) {
   const [rota, fallar] = useState(false);
-  const imagen = producto?.imagen ?? null;
   return <span className="foto">{imagen === null || rota ? <Icon nombre="chip" />
     : <img src={imagen} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => { fallar(true); }} />}</span>;
 }
@@ -236,7 +235,7 @@ function Tienda({ usuarioId }: { usuarioId: string }) {
                 <button type="button" className="producto" disabled={ocupado || enCarrito >= disponible}
                   aria-label={`Agregar ${variante.productoNombre} ${descripcion}, ${soles(variante.precioCentimos)}`}
                   onClick={() => { agregar(articulo); }}>
-                  <Imagen producto={producto} />
+                  <Imagen key={variante.imagen ?? producto?.imagen ?? ""} imagen={variante.imagen ?? producto?.imagen ?? null} />
                   {enCarrito > 0 && <span className="insignia">{enCarrito}</span>}
                   <span className="producto-nombre">{variante.productoNombre}</span>
                   <span className="producto-atributos">{descripcion || producto?.marca}</span>

@@ -7,6 +7,7 @@ import {
   consultaCatalogo, consultaDetalle, consultaPagina, cuerpoCambiosProducto, cuerpoCambiosVariante,
   cuerpoCategoria, cuerpoProducto, cuerpoVariante, parametrosId,
 } from "./esquemas.ts";
+import { registrarRutasImagenes } from "./imagenes.ts";
 import { paginar } from "./paginacion.ts";
 import { buscarCategoria, listarCategorias } from "./repositorioCategorias.ts";
 import { buscarProducto, listarProductos } from "./repositorioProductos.ts";
@@ -22,6 +23,7 @@ export function registrarRutasCatalogo(
   { pool, autenticar }: { pool: pg.Pool; autenticar: Autenticar },
 ): void {
   const servicio = crearServicioCatalogo(pool);
+  registrarRutasImagenes(app, { pool, autenticar });
 
   async function autenticarAdmin(peticion: FastifyRequest) {
     const { usuario } = await autenticar(peticion);

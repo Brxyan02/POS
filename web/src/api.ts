@@ -13,7 +13,7 @@ export interface Producto {
 }
 export interface Variante {
   id: string; productoId: string; sku: string; codigoBarras: string; atributos: Record<string, string>; precioCentimos: number;
-  activo: boolean;
+  activo: boolean; imagen: string | null;
 }
 export interface VarianteCatalogo extends Variante { productoNombre: string }
 export interface ProductoConVariantes extends Producto { variantes: Variante[] }
@@ -67,7 +67,9 @@ export async function api<T = unknown>(ruta: string, metodo = "GET", datos?: unk
   try {
     respuesta = await fetch(ruta, {
       method: metodo, ...(signal !== undefined && { signal }),
-      ...(datos !== undefined && { headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) }),
+      ...(datos !== undefined && (datos instanceof Blob
+        ? { headers: { "Content-Type": datos.type }, body: datos }
+        : { headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) })),
     });
   } catch {
     throw new Error("No pudimos conectar con la tienda. Revisa tu conexión.");
@@ -131,4 +133,15 @@ export function useColeccion<T>(ruta: string, revision = 0): Resultado<T[]> {
     return () => { control.abort(); };
   }, [ruta, revision]);
   return carga?.ruta === ruta ? carga.resultado : {};
+}
+
+export async function subirImagen(imagen: Blob): Promise<string> {
+  try {
+    return (await api<{ ruta: string }>("/api/imagenes", "POST", imagen)).ruta;
+  } catch (error) {
+    if (error instanceof ErrorApi && (error.estado === 400 || error.estado === 413)) {
+      throw new ErrorApi(error.estado, "No se pudo subir la foto. Usa JPG, PNG o WebP.");
+    }
+    throw error;
+  }
 }

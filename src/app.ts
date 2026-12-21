@@ -78,8 +78,8 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
     siguiente(rechazado ? new ErrorDominio("PROHIBIDO", "Origen no permitido") : undefined);
   });
 
-  app.addHook("onSend", (_peticion, respuesta, contenido, siguiente) => {
-    respuesta.header("cache-control", "no-store");
+  app.addHook("onSend", (peticion, respuesta, contenido, siguiente) => {
+    if (!peticion.url.startsWith("/imagenes/") || !respuesta.hasHeader("cache-control")) respuesta.header("cache-control", "no-store");
     siguiente(null, contenido);
   });
 

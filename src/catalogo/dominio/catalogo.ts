@@ -19,9 +19,11 @@ export interface Producto extends DatosProducto {
 export interface DatosVariante {
   atributos: Record<string, string>;
   precioCentimos: number;
+  imagen?: string | null;
 }
 
 export interface Variante extends DatosVariante {
+  imagen: string | null;
   id: string;
   productoId: string;
   sku: string;

@@ -118,7 +118,8 @@ export function crearServicioCatalogo(pool: Consultable) {
         const cambiaPrecio = anterior.precioCentimos !== nuevo.precioCentimos;
         const cambiaEstado = anterior.activo !== nuevo.activo;
         const cambiaAtributos = cambiaronAtributos(anterior.atributos, nuevo.atributos);
-        if (!cambiaPrecio && !cambiaEstado && !cambiaAtributos) return anterior;
+        const cambiaImagen = anterior.imagen !== nuevo.imagen;
+        if (!cambiaPrecio && !cambiaEstado && !cambiaAtributos && !cambiaImagen) return anterior;
         await variantes.actualizarVariante(db, nuevo);
         const evento = { usuarioId: actor.id, entidad: "variante", entidadId: id };
         if (cambiaPrecio) {
@@ -133,10 +134,10 @@ export function crearServicioCatalogo(pool: Consultable) {
             anterior: { activo: anterior.activo }, nuevo: { activo: nuevo.activo },
           });
         }
-        if (cambiaAtributos) {
+        if (cambiaAtributos || cambiaImagen) {
           await registrarEvento(db, {
             ...evento, accion: "VARIANTE_MODIFICADA",
-            anterior: { atributos: anterior.atributos }, nuevo: { atributos: nuevo.atributos },
+            anterior: { atributos: anterior.atributos }, nuevo: { atributos: nuevo.atributos, cambioImagen: cambiaImagen },
           });
         }
         return nuevo;

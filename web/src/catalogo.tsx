@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, useColeccion, useDatos, type Categoria, type Pagina, type Producto, type ProductoConVariantes, type Variante } from "./api.ts";
 import { aCentimos, soles } from "./formatos.ts";
+import { SubirFoto } from "./foto.tsx";
 import { Buscar, Campo, Cargando, Dialogo, Estado, Formulario, Icon, Paginar, Tabla, Titulo, campo } from "./ui.tsx";
 
 const rutaProductos = "/api/productos";
@@ -25,7 +26,10 @@ function leerVariante(datos: FormData, sufijo: string) {
     }
     atributos.set(clave, valor);
   }
-  return { atributos: Object.fromEntries(atributos), precioCentimos: aCentimos(campo(datos, `precio${sufijo}`), 1, 2_147_483_647) };
+  return {
+    atributos: Object.fromEntries(atributos), precioCentimos: aCentimos(campo(datos, `precio${sufijo}`), 1, 2_147_483_647),
+    imagen: campo(datos, `imagen${sufijo}`) || null,
+  };
 }
 
 function CamposVariante({ sufijo, variante }: { sufijo: string; variante?: Variante }) {
@@ -34,6 +38,7 @@ function CamposVariante({ sufijo, variante }: { sufijo: string; variante?: Varia
       defaultValue={variante === undefined ? "" : (variante.precioCentimos / 100).toFixed(2)} required /></Campo>
     <Campo nombre="Atributos (uno por línea)"><textarea name={`atributos${sufijo}`} placeholder="Color: Negro"
       defaultValue={Object.entries(variante?.atributos ?? {}).map(([clave, valor]) => `${clave}: ${valor}`).join("\n")} /></Campo>
+    <SubirFoto nombre={`imagen${sufijo}`} texto="Foto de esta variante (opcional)" inicial={variante?.imagen} />
     {variante !== undefined && <Campo nombre="Estado de la variante"><select name="activo" defaultValue={String(variante.activo)}>
       <option value="true">Activa</option><option value="false">Inactiva</option>
     </select></Campo>}
@@ -66,7 +71,7 @@ function ProductoForm({ categorias, producto, guardar }: {
       </select></Campo>}
     </div>
     <Campo nombre="Descripción"><textarea name="descripcion" defaultValue={producto?.descripcion} maxLength={2000} /></Campo>
-    <Campo nombre="URL o ruta de imagen (opcional)"><input name="imagen" defaultValue={producto?.imagen ?? ""} maxLength={2048} /></Campo>
+    <SubirFoto nombre="imagen" texto="Foto del producto" inicial={producto?.imagen} />
     {producto === undefined && <>
       {Array.from({ length: cantidad }, (_, i) => <fieldset className="grupo-form" key={i}><legend>Variante {i + 1}</legend>
         <CamposVariante sufijo={String(i)} /></fieldset>)}
