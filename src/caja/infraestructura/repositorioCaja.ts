@@ -54,11 +54,12 @@ export async function listar(db: Consultable, usuarioId: string | null): Promise
   return resultado.rows.map(aSesion);
 }
 
-export async function insertar(db: Consultable, usuarioId: string, montoInicial: number): Promise<string> {
+export async function insertar(db: Consultable, usuarioId: string, montoInicial: number, instante?: Date): Promise<string> {
   const resultado = await db.query<{ id: string }>(
-    `INSERT INTO sesiones_caja (usuario_id, monto_inicial, efectivo_esperado) VALUES ($1, $2, $2)
+    `INSERT INTO sesiones_caja (usuario_id, monto_inicial, efectivo_esperado, abierta_en)
+     VALUES ($1, $2, $2, COALESCE($3, clock_timestamp()))
      ON CONFLICT (usuario_id) WHERE estado = 'ABIERTA' DO NOTHING RETURNING id`,
-    [usuarioId, montoInicial],
+    [usuarioId, montoInicial, instante],
   );
   const fila = resultado.rows[0];
   if (fila === undefined) throw new ErrorDominio("CONFLICTO", "Ya tienes una sesión de caja abierta");
@@ -89,10 +90,11 @@ export async function cerrar(
   db: Consultable,
   id: string,
   efectivoContado: number,
+  instante?: Date,
 ): Promise<void> {
   await db.query(
-    "UPDATE sesiones_caja SET estado = 'CERRADA', cerrada_en = clock_timestamp(), efectivo_contado = $2 WHERE id = $1",
-    [id, efectivoContado],
+    "UPDATE sesiones_caja SET estado = 'CERRADA', cerrada_en = COALESCE($3, clock_timestamp()), efectivo_contado = $2 WHERE id = $1",
+    [id, efectivoContado, instante],
   );
 }
 

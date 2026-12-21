@@ -48,8 +48,8 @@ export async function cambiarModo(db: Consultable, token: string, modo: Modo): P
   await db.query("UPDATE sesiones SET modo = $2 WHERE token_hash = $1", [hash(token), modo]);
 }
 
-export async function eliminar(db: Consultable, token: string): Promise<void> {
-  await db.query("DELETE FROM sesiones WHERE token_hash = $1", [hash(token)]);
+export async function eliminar(db: Consultable, token: string): Promise<boolean> {
+  return (await db.query("DELETE FROM sesiones WHERE token_hash = $1", [hash(token)])).rowCount === 1;
 }
 
 export async function eliminarDeUsuario(db: Consultable, usuarioId: string): Promise<void> {
