@@ -3,6 +3,7 @@ import rateLimit from "@fastify/rate-limit";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";
+import { registrarRutasCatalogo } from "./catalogo/index.ts";
 import {
   crearAutenticador,
   crearServicioSesiones,
@@ -85,6 +86,7 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
     proveedor: opciones.proveedor,
     cookieSegura: opciones.origenPublico.startsWith("https://"),
   });
+  registrarRutasCatalogo(app, { pool: opciones.pool, autenticar });
 
   return app;
 }
