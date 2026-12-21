@@ -14,7 +14,7 @@ export async function registrarPagosVenta(
 ): Promise<void> {
   const { usuarioId, sesionCajaId, ventaId, pagos } = datos;
   const totales = totalizarPagos(pagos);
-  await caja.bloquearPropia(db, sesionCajaId, usuarioId);
+  await caja.bloquearSesion(db, sesionCajaId, usuarioId);
   const sesion = await caja.buscar(db, sesionCajaId, usuarioId);
   exigirMontoValido(sesion.efectivoEsperado + totales.EFECTIVO);
   exigirMontoValido(sesion.totalTarjeta + totales.TARJETA);

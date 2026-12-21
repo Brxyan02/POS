@@ -75,9 +75,9 @@ export async function bloquearAbierta(db: Consultable, usuarioId: string): Promi
   return fila.id;
 }
 
-export async function bloquearPropia(db: Consultable, id: string, usuarioId: string): Promise<void> {
+export async function bloquearSesion(db: Consultable, id: string, usuarioId: string | null): Promise<void> {
   const resultado = await db.query<Pick<SesionCaja, "estado">>(
-    "SELECT estado FROM sesiones_caja WHERE id = $1 AND usuario_id = $2 FOR NO KEY UPDATE",
+    "SELECT estado FROM sesiones_caja WHERE id = $1 AND ($2::uuid IS NULL OR usuario_id = $2) FOR NO KEY UPDATE",
     [id, usuarioId],
   );
   const fila = resultado.rows[0];

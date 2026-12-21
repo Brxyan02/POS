@@ -1,7 +1,8 @@
 import type pg from "pg";
 import { registrarEvento } from "../../auditoria/index.ts";
-import type { Usuario } from "../../identidad/index.ts";
+import { esAdminActivoBloqueando, esUsuarioActivoBloqueando, type Usuario } from "../../identidad/index.ts";
 import { conTransaccion } from "../../shared/base-datos/transaccion.ts";
+import { ErrorDominio } from "../../shared/errores.ts";
 import { exigirEfectivoDisponible, exigirMontoValido, type DatosMovimientoCaja } from "../dominio/caja.ts";
 import * as caja from "../infraestructura/repositorioCaja.ts";
 
@@ -36,7 +37,7 @@ export function crearServicioCaja(pool: pg.Pool) {
 
     mover(usuarioId: string, id: string, datos: DatosMovimientoCaja) {
       return conTransaccion(pool, async (db) => {
-        await caja.bloquearPropia(db, id, usuarioId);
+        await caja.bloquearSesion(db, id, usuarioId);
         const actual = await caja.buscar(db, id, usuarioId);
         const variacion = datos.tipo === "EGRESO" ? -datos.monto : datos.monto;
         exigirEfectivoDisponible(actual.efectivoEsperado, -variacion);
@@ -55,19 +56,28 @@ export function crearServicioCaja(pool: pg.Pool) {
       });
     },
 
-    cerrar(usuarioId: string, id: string, efectivoContado: number) {
+    cerrar(actor: Usuario, id: string, efectivoContado: number, motivo?: string) {
       return conTransaccion(pool, async (db) => {
-        await caja.bloquearPropia(db, id, usuarioId);
-        const actual = await caja.buscar(db, id, usuarioId);
+        if (!await esUsuarioActivoBloqueando(db, actor.id)) throw new ErrorDominio("PROHIBIDO", "El usuario no está activo");
+        const alcance = actor.rol === "ADMIN" && await esAdminActivoBloqueando(db, actor.id) ? null : actor.id;
+        await caja.bloquearSesion(db, id, alcance);
+        const actual = await caja.buscar(db, id, alcance);
+        if (actual.usuarioId !== actor.id && motivo === undefined) {
+          throw new ErrorDominio("INVALIDO", "Se requiere un motivo para cerrar una sesión ajena");
+        }
         await caja.cerrar(db, id, efectivoContado);
-        const cerrada = await caja.buscar(db, id, usuarioId);
+        const cerrada = await caja.buscar(db, id, alcance);
         await registrarEvento(db, {
-          usuarioId,
+          usuarioId: actor.id,
           accion: "CAJA_CERRADA",
           entidad: "sesion_caja",
           entidadId: id,
           anterior: { estado: actual.estado },
-          nuevo: { estado: cerrada.estado, efectivoContado, efectivoEsperado: cerrada.efectivoEsperado, diferencia: cerrada.diferencia },
+          nuevo: {
+            estado: cerrada.estado, efectivoContado, efectivoEsperado: cerrada.efectivoEsperado,
+            diferencia: cerrada.diferencia, usuarioId: actual.usuarioId,
+            ...(motivo !== undefined && { motivo: motivo.replace(/[0-9]{8,}/gu, "[omitido]") }),
+          },
         });
         return cerrada;
       });
