@@ -5,7 +5,7 @@ pre-commit:
     - name: secrets
       run: pnpm exec secretlint --no-glob {staged_files}
     - name: lint
-      glob: "*.ts"
+      glob: "**/*.{ts,tsx}"
       run: pnpm exec eslint {staged_files}
     - name: typecheck
       run: pnpm typecheck

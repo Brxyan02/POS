@@ -1,6 +1,8 @@
 {
   "compilerOptions": {
     "target": "ES2023",
+    "jsx": "react-jsx",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
     "strict": true,
@@ -11,13 +13,15 @@
     "skipLibCheck": true,
     "noEmit": true,
     "types": [
-      "node"
+      "node",
+      "vite/client"
     ],
     "allowImportingTsExtensions": true
   },
   "include": [
     "src",
     "tests",
-    "scripts/*.ts"
+    "scripts/*.ts",
+    "web"
   ]
 }
