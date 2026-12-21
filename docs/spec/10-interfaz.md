@@ -34,3 +34,5 @@ Buscador, grilla de variantes, carrito con cantidades, DNI del cliente con su no
 - **UI-07** Modo claro y oscuro con interruptor; se recuerda en el equipo y la impresión siempre sale clara.
 - **UI-08** En el ingreso se elige Caja o Administrador; un CAJERO entra siempre a Caja y se le avisa si pidió Administrador.
 - **UI-09** El Panel muestra las ventas de los últimos 7 días como gráfico de líneas, con los valores disponibles para lector de pantalla.
+- **UI-10** El carrito se conserva al cambiar de pantalla o recargar, por usuario y en la misma pestaña; las cantidades se ajustan al stock actual. El DNI no se guarda con el carrito.
+- **UI-11** La auditoría muestra los montos en soles.

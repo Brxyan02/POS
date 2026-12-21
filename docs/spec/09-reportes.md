@@ -19,3 +19,4 @@ Solo lectura, para ADMIN. Excluyen ventas anuladas de los totales y las muestran
 - **REP-04** El cuadre de caja coincide con el cierre de cada sesión.
 - **REP-05** Un CAJERO no accede a los reportes, salvo su propio historial de ventas.
 - **REP-06** Los reportes se pueden exportar a CSV.
+- **REP-07** En el CSV los montos van en soles con dos decimales.

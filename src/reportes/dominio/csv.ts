@@ -13,6 +13,17 @@ function enLima(fecha: Date): string {
   return new Date(fecha.getTime() - DESFASE_LIMA_MS).toISOString().replace("Z", "-05:00");
 }
 
+const MONTOS = new Set(["efectivoEsperado", "efectivoContado", "diferencia"]);
+const SUFIJO = /Centimos$/u;
+
+function esMonto(columna: string): boolean {
+  return columna.endsWith("Centimos") || MONTOS.has(columna);
+}
+
+function valorCsv(columna: string, celda: Celda): string {
+  return typeof celda === "number" && esMonto(columna) ? (celda / 100).toFixed(2) : escapar(celda);
+}
+
 function escapar(celda: Celda): string {
   if (typeof celda === "number") return String(celda);
   const texto = celda instanceof Date ? enLima(celda) : celda ?? "";
@@ -25,11 +36,12 @@ function escapar(celda: Celda): string {
 
 export function crearCsv(secciones: readonly SeccionCsv[]): string {
   const columnas = [...new Set(secciones.flatMap((seccion) => seccion.columnas))];
-  const lineas = [["seccion", ...columnas].map(escapar).join(",")];
+  const encabezados = columnas.map((columna) => columna.replace(SUFIJO, ""));
+  const lineas = [["seccion", ...encabezados].map(escapar).join(",")];
   for (const { nombre, filas } of secciones) {
     for (const fila of filas) {
       const valores = new Map(Object.entries(fila));
-      lineas.push([nombre, ...columnas.map((columna) => valores.get(columna) ?? null)].map(escapar).join(","));
+      lineas.push([escapar(nombre), ...columnas.map((columna) => valorCsv(columna, valores.get(columna) ?? null))].join(","));
     }
   }
   return `\uFEFF${lineas.join("\r\n")}\r\n`;

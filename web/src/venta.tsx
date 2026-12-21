@@ -3,6 +3,7 @@ import {
   api, ErrorApi, mensajeError, useColeccion, type Comprobante, type Cotizacion, type MetodoPago, type Producto, type Stock,
   type VarianteCatalogo, type Categoria,
 } from "./api.ts";
+import { leerLineas, recuperarItems } from "./carrito.ts";
 import { DialogoComprobante } from "./comprobante.tsx";
 import { aCentimos, nombreMetodo, soles } from "./formatos.ts";
 import { Buscar, Campo, Cargando, Icon, Paginar, Titulo, useFiltro } from "./ui.tsx";
@@ -187,7 +188,8 @@ function Cobro({ usuarioId, items, cambiarItems, ocupar, alCobrar, ocupado }: {
 
 function Tienda({ usuarioId }: { usuarioId: string }) {
   const [revision, revisar] = useState(0);
-  const [items, cambiarItems] = useState<Item[]>([]);
+  const claveCarrito = `baratazo:carrito:${usuarioId}`;
+  const [lineas, cambiarLineas] = useState(() => leerLineas(sessionStorage.getItem(claveCarrito)));
   const [ocupado, ocupar] = useState(false);
   const [recibo, mostrar] = useState<{ id: string; aviso: string }>();
   const [mensaje, anunciar] = useState("");
@@ -206,7 +208,14 @@ function Tienda({ usuarioId }: { usuarioId: string }) {
   const filtro = useFiltro(visibles, ({ variante, producto, descripcion }) =>
     `${variante.productoNombre} ${producto?.marca ?? ""} ${variante.sku} ${variante.codigoBarras} ${descripcion}`);
   const carga = variantes.datos !== undefined && productos.datos !== undefined && (stock.datos !== undefined || articulos.length === 0);
+  const items: Item[] = carga ? recuperarItems(lineas, articulos) : [];
   const unidades = items.reduce((suma, item) => suma + item.cantidad, 0);
+
+  function cambiarItems(siguientes: Item[]) {
+    const nuevas = siguientes.map(({ articulo, cantidad }) => ({ varianteId: articulo.variante.id, cantidad }));
+    sessionStorage.setItem(claveCarrito, JSON.stringify(nuevas));
+    cambiarLineas(nuevas);
+  }
 
   function agregar(articulo: Articulo) {
     const actual = items.find((item) => item.articulo.variante.id === articulo.variante.id);
