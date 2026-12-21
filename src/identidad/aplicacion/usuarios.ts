@@ -1,5 +1,5 @@
-import type pg from "pg";
 import { registrarEvento } from "../../auditoria/index.ts";
+import type { Consultable } from "../../shared/base-datos/consultable.ts";
 import { conTransaccion } from "../../shared/base-datos/transaccion.ts";
 import { ErrorDominio } from "../../shared/errores.ts";
 import {
@@ -12,7 +12,7 @@ import {
 import * as sesiones from "../infraestructura/repositorioSesiones.ts";
 import * as usuarios from "../infraestructura/repositorioUsuarios.ts";
 
-export function crearServicioUsuarios(pool: pg.Pool) {
+export function crearServicioUsuarios(pool: Consultable) {
   return {
     async listar(actor: Usuario): Promise<Usuario[]> {
       exigirAdmin(actor);

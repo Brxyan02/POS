@@ -139,6 +139,15 @@ describe("catálogo", () => {
     expect((await solicitar({ method: "PATCH", url: `/api/productos/${id}`, payload: { activo: false } })).statusCode).toBe(200);
     expect((await listar(cajero, "/api/variantes")).json()).toMatchObject({ datos: [] });
     expect(await obtenerVariantes(pool, [segunda.id])).toMatchObject([{ id: segunda.id, activo: false }]);
+    const eventos = await pool.query(
+      `SELECT u.correo, e.accion, e.anterior->'activo' AS anterior, e.nuevo->'activo' AS nuevo
+         FROM eventos_auditoria e JOIN usuarios u ON u.id = e.usuario_id
+        WHERE e.accion IN ('PRODUCTO_DESACTIVADO', 'VARIANTE_DESACTIVADA') ORDER BY e.id`,
+    );
+    expect(eventos.rows).toEqual([
+      { correo: ADMIN, accion: "VARIANTE_DESACTIVADA", anterior: true, nuevo: false },
+      { correo: ADMIN, accion: "PRODUCTO_DESACTIVADO", anterior: true, nuevo: false },
+    ]);
   });
 
   it("CAT-06 permite consultar al CAJERO pero no escribir", async () => {

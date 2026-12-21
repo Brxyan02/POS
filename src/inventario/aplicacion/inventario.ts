@@ -1,6 +1,7 @@
 import type pg from "pg";
 import { registrarEvento } from "../../auditoria/index.ts";
 import { esAdminActivoBloqueando } from "../../identidad/index.ts";
+import type { Consultable } from "../../shared/base-datos/consultable.ts";
 import { conTransaccion } from "../../shared/base-datos/transaccion.ts";
 import { ErrorDominio } from "../../shared/errores.ts";
 import { calcularStock } from "../dominio/inventario.ts";
@@ -12,7 +13,7 @@ async function obtenerStock(db: pg.PoolClient, varianteId: string) {
   return stock;
 }
 
-export function crearServicioInventario(pool: pg.Pool) {
+export function crearServicioInventario(pool: Consultable) {
   function escribir<T>(usuarioId: string, operacion: (db: pg.PoolClient) => Promise<T>): Promise<T> {
     return conTransaccion(pool, async (db) => {
       if (!(await esAdminActivoBloqueando(db, usuarioId))) throw new ErrorDominio("PROHIBIDO", "Se requiere rol ADMIN");

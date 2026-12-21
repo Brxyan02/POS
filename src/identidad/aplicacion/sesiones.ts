@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import type pg from "pg";
 import { registrarEvento } from "../../auditoria/index.ts";
+import type { Consultable } from "../../shared/base-datos/consultable.ts";
 import { conTransaccion } from "../../shared/base-datos/transaccion.ts";
 import { ErrorDominio } from "../../shared/errores.ts";
 import { modoEfectivo, modoInicial, type Modo, type Usuario } from "../dominio/usuario.ts";
@@ -13,7 +14,7 @@ export interface PerfilGoogle {
 }
 
 export interface OpcionesSesion {
-  pool: pg.Pool;
+  pool: Consultable;
   correoAdminInicial: string | undefined;
   minutosInactividad: number;
   ahora: () => Date;
@@ -78,7 +79,7 @@ export function crearServicioSesiones({ pool, correoAdminInicial, minutosInactiv
 
     async cerrar(token: string, usuario: Usuario): Promise<void> {
       await conTransaccion(pool, async (db) => {
-        await sesiones.eliminar(db, token);
+        if (!await sesiones.eliminar(db, token)) return;
         await registrarEvento(db, {
           usuarioId: usuario.id,
           accion: "SESION_CERRADA",
