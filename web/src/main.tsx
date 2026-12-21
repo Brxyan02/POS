@@ -6,16 +6,24 @@ import { Catalogo } from "./catalogo.tsx";
 import { Stock } from "./stock.tsx";
 import { Descuentos } from "./descuentos.tsx";
 import { Usuarios } from "./usuarios.tsx";
-import { Cargando, Icon, Marca, Titulo, type Icono } from "./ui.tsx";
+import { Venta } from "./venta.tsx";
+import { Historial } from "./historial.tsx";
+import { Panel } from "./panel.tsx";
+import { Clientes } from "./clientes.tsx";
+import { Reportes } from "./reportes.tsx";
+import { Auditoria } from "./auditoria.tsx";
+import { Perfil } from "./perfil.tsx";
+import { Cargando, Icon, Marca, type Icono } from "./ui.tsx";
 import "./estilos.css";
 
-interface Seccion { id: Icono; nombre: string; pronto?: boolean }
+interface Seccion { id: Icono; nombre: string }
 const OPERACION: Seccion[] = [
-  { id: "caja", nombre: "Caja" }, { id: "venta", nombre: "Venta", pronto: true }, { id: "historial", nombre: "Historial", pronto: true },
+  { id: "caja", nombre: "Caja" }, { id: "venta", nombre: "Venta" }, { id: "historial", nombre: "Historial" }, { id: "perfil", nombre: "Perfil" },
 ];
 const ADMINISTRACION: Seccion[] = [
-  { id: "caja", nombre: "Caja" }, { id: "catalogo", nombre: "Catálogo" }, { id: "stock", nombre: "Stock" },
-  { id: "descuentos", nombre: "Descuentos" }, { id: "usuarios", nombre: "Usuarios" }, { id: "reportes", nombre: "Reportes", pronto: true },
+  { id: "caja", nombre: "Caja" }, { id: "panel", nombre: "Panel" }, { id: "catalogo", nombre: "Catálogo" }, { id: "stock", nombre: "Stock" },
+  { id: "clientes", nombre: "Clientes" }, { id: "descuentos", nombre: "Descuentos" }, { id: "reportes", nombre: "Reportes" },
+  { id: "usuarios", nombre: "Usuarios" }, { id: "auditoria", nombre: "Auditoría" }, { id: "perfil", nombre: "Perfil" },
 ];
 
 function Ingreso({ aviso }: { aviso: string }) {
@@ -45,22 +53,25 @@ function Ingreso({ aviso }: { aviso: string }) {
   </main>;
 }
 
-function Vista({ seccion, sesion, lista, actualizar }: {
+function Vista({ seccion, sesion, lista, actualizar, navegar, ocupado, cerrarSesion }: {
   seccion: Seccion; sesion: Sesion; lista: ReturnType<typeof useDatos<Caja[]>>; actualizar: () => void;
+  navegar: (destino: Icono) => void; ocupado: boolean; cerrarSesion: () => void;
 }) {
+  const cajaAbierta = lista.datos?.some((caja) => caja.estado === "ABIERTA" && caja.usuarioId === sesion.usuario.id) === true;
   switch (seccion.id) {
-    case "caja": return <Cajas sesion={sesion} lista={lista} actualizar={actualizar} />;
+    case "venta": return <Venta usuarioId={sesion.usuario.id} cajaAbierta={cajaAbierta} cargando={lista.datos === undefined}
+      irCaja={() => { navegar("caja"); }} />;
+    case "historial": return <Historial admin={sesion.usuario.rol === "ADMIN"} puedeAnular={cajaAbierta} />;
+    case "panel": return <Panel />;
+    case "clientes": return <Clientes puedeAnular={cajaAbierta} />;
+    case "reportes": return <Reportes />;
+    case "auditoria": return <Auditoria />;
+    case "perfil": return <Perfil sesion={sesion} ocupado={ocupado} cerrarSesion={cerrarSesion} />;
     case "catalogo": return <Catalogo />;
     case "stock": return <Stock />;
     case "descuentos": return <Descuentos />;
     case "usuarios": return <Usuarios actualizarSesion={actualizar} />;
-    default: return <>
-      <Titulo codigo="Punto de venta" titulo={seccion.nombre} detalle="Este módulo estará disponible próximamente." />
-      <section className="panel estado-pronto"><Icon nombre={seccion.id} /><h2>Pronto</h2>
-        <p>{seccion.id === "venta" && !lista.datos?.some((caja) => caja.estado === "ABIERTA" && caja.usuarioId === sesion.usuario.id)
-          ? "Para vender, primero tendrás que abrir tu caja." : "Aún no se pueden realizar operaciones en este módulo."}</p>
-      </section>
-    </>;
+    default: return <Cajas sesion={sesion} lista={lista} actualizar={actualizar} />;
   }
 }
 
@@ -80,6 +91,7 @@ function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualiz
 
   function navegar(destino: Icono) {
     cambiarVista(destino);
+    if (destino === "caja") recargar((n) => n + 1);
     principal.current?.focus();
     window.scrollTo(0, 0);
   }
@@ -96,9 +108,10 @@ function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualiz
       actualizarSesion(await api<Sesion>("/api/sesion/modo", "PUT", { modo: destino }));
       anunciar(destino === "ADMIN" ? "Modo admin activado." : "Modo caja activado.");
       navegar("caja");
-      recargar((n) => n + 1);
     });
   }
+
+  const cerrarSesion = () => { void ejecutar(async () => { await api("/api/sesion", "DELETE"); salir(); }); };
 
   return <div className="app">
     <a className="saltar" href="#contenido">Saltar al contenido</a>
@@ -106,11 +119,11 @@ function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualiz
       <Marca />
       <nav className="navegacion" aria-label="Navegación principal">
         <p className="ceja">{administra ? "Administración" : "Operación"}</p>
-        {secciones.map(({ id, nombre, pronto }) => <button key={id} type="button" aria-current={seccion.id === id ? "page" : undefined}
+        {secciones.map(({ id, nombre }) => <button key={id} type="button" aria-current={seccion.id === id ? "page" : undefined}
           aria-disabled={id === "venta" && !cajaAbierta ? true : undefined}
           aria-describedby={id === "venta" && !cajaAbierta ? "venta-bloqueada" : undefined}
           onClick={() => { if (id !== "venta" || cajaAbierta) navegar(id); }}>
-          <Icon nombre={id} /><span>{nombre}</span>{pronto === true && <small>Pronto</small>}
+          <Icon nombre={id} /><span>{nombre}</span>
         </button>)}
         {!administra && !cajaAbierta && <p id="venta-bloqueada" className="nota-riel">Abre tu caja para habilitar Venta.</p>}
       </nav>
@@ -126,15 +139,14 @@ function Espacio({ sesion, actualizarSesion, salir }: { sesion: Sesion; actualiz
             <button type="button" disabled={ocupado} aria-pressed={sesion.modo === "CAJA"} onClick={() => { modo("CAJA"); }}>Modo caja</button>
             <button type="button" disabled={ocupado} aria-pressed={sesion.modo === "ADMIN"} onClick={() => { modo("ADMIN"); }}>Modo admin</button>
           </div>}
-          <button className="boton salir" type="button" disabled={ocupado} onClick={() => {
-            void ejecutar(async () => { await api("/api/sesion", "DELETE"); salir(); });
-          }}><Icon nombre="salir" /> Salir</button>
+          <button className="boton salir" type="button" disabled={ocupado} onClick={cerrarSesion}><Icon nombre="salir" /> Salir</button>
         </div>
       </header>
       <main className="contenido" id="contenido" tabIndex={-1} ref={principal}>
         <p className="solo-lector" role="status">{mensaje}</p>
         {error !== "" && <p role="alert" className="aviso error">{error}</p>}
-        <Vista key={seccion.id} seccion={seccion} sesion={sesion} lista={lista} actualizar={() => {
+        <Vista key={seccion.id} seccion={seccion} sesion={sesion} lista={lista} navegar={navegar} ocupado={ocupado}
+          cerrarSesion={cerrarSesion} actualizar={() => {
           recargar((n) => n + 1);
           if (seccion.id === "usuarios") {
             void api<Sesion>("/api/sesion").then(actualizarSesion, (e: unknown) => {
