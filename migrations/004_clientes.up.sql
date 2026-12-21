@@ -17,5 +17,5 @@ CREATE TABLE clientes (
   )
 );
 
-CREATE INDEX clientes_pendientes_idx ON clientes (ultima_consulta_en, dni)
+CREATE INDEX clientes_pendientes_idx ON clientes (ultima_consulta_en NULLS FIRST, dni)
   WHERE estado = 'PENDIENTE';

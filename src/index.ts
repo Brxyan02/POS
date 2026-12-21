@@ -15,7 +15,9 @@ const proveedor =
     : undefined;
 
 const { RENIEC_API_URL: reniecUrl, RENIEC_API_TOKEN: reniecToken } = config;
-const usarReniecFalso = process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test";
+const usarReniecFalso =
+  (process.env.NODE_ENV === "development" || process.env.NODE_ENV === "test") &&
+  !config.PUBLIC_ORIGIN.startsWith("https://");
 const consultarDni = usarReniecFalso ? consultarDniFalso
   : reniecUrl !== undefined && reniecToken !== undefined
     ? crearConsultaReniecHttp({ url: reniecUrl, token: reniecToken })
@@ -31,5 +33,9 @@ const app = await crearApp({
   minutosInactividad: config.SESSION_INACTIVITY_MINUTES,
   registrar: true,
 });
+
+if (!usarReniecFalso && (reniecUrl === undefined || reniecToken === undefined)) {
+  app.log.warn("RENIEC is not configured, client names will stay pending");
+}
 
 await app.listen({ port: config.PORT, host: config.HOST });

@@ -89,3 +89,12 @@ CREATE TRIGGER pagos_venta_caja_solo_insercion
 
 CREATE TRIGGER movimientos_caja_solo_insercion
   BEFORE UPDATE OR DELETE ON movimientos_caja FOR EACH ROW EXECUTE FUNCTION rechazar_cambio_caja();
+
+CREATE TRIGGER sesiones_caja_sin_truncado
+  BEFORE TRUNCATE ON sesiones_caja FOR EACH STATEMENT EXECUTE FUNCTION rechazar_cambio_caja();
+
+CREATE TRIGGER movimientos_caja_sin_truncado
+  BEFORE TRUNCATE ON movimientos_caja FOR EACH STATEMENT EXECUTE FUNCTION rechazar_cambio_caja();
+
+CREATE TRIGGER pagos_venta_caja_sin_truncado
+  BEFORE TRUNCATE ON pagos_venta_caja FOR EACH STATEMENT EXECUTE FUNCTION rechazar_cambio_caja();

@@ -108,7 +108,19 @@ describe("clientes", () => {
     await servicio.asegurarCliente(otroDni);
     await servicio.asegurarCliente("00000003");
     await servicio.reintentarPendientes();
-    expect((await servicio.asegurarCliente(dni)).estado).toBe("VERIFICADO");
-    expect(consulta.mock.calls).toEqual([[dni], [otroDni], [dni]]);
+    expect((await servicio.asegurarCliente("00000003")).estado).toBe("VERIFICADO");
+    expect(consulta.mock.calls).toEqual([[dni], [otroDni], ["00000003"]]);
+  });
+
+  it("espera un día antes de reintentar un DNI no reconocido", async () => {
+    const servicio = crearServicioClientes({ pool, consultarDni: consulta, ahora: () => reloj });
+    consulta.mockResolvedValueOnce({ tipo: "NO_ENCONTRADO" });
+    await servicio.asegurarCliente(dni);
+    reloj = new Date(inicio.getTime() + 60 * 60_000);
+    await servicio.reintentarPendientes();
+    expect(consulta).toHaveBeenCalledTimes(1);
+    reloj = new Date(inicio.getTime() + 24 * 60 * 60_000);
+    await servicio.reintentarPendientes();
+    expect(consulta).toHaveBeenCalledTimes(2);
   });
 });

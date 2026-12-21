@@ -48,6 +48,13 @@ declare module "fastify" {
 export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> {
   const registro = {
     serializers: {
+      err: (error: Error & { code?: string; constraint?: string }) => ({
+        type: error.name,
+        message: error.message,
+        stack: error.stack ?? "",
+        code: error.code,
+        constraint: error.constraint,
+      }),
       req: (peticion: FastifyRequest) => ({ method: peticion.method, url: peticion.url.split("?")[0] ?? "" }),
     },
   };

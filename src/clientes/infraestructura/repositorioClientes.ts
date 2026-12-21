@@ -31,12 +31,16 @@ export async function guardarConsulta(db: Consultable, cliente: ClienteGuardado)
   return guardado;
 }
 
-export async function listarPendientes(db: Consultable, desde: Date, limite: number): Promise<{ dni: string }[]> {
+export async function listarPendientes(
+  db: Consultable,
+  { desde, desdeNoReconocidos, limite }: { desde: Date; desdeNoReconocidos: Date; limite: number },
+): Promise<{ dni: string }[]> {
   const { rows } = await db.query<{ dni: string }>(
     `SELECT dni FROM clientes WHERE estado = 'PENDIENTE'
-       AND (ultima_consulta_en IS NULL OR ultima_consulta_en <= $1)
-     ORDER BY ultima_consulta_en, dni LIMIT $2`,
-    [desde, limite],
+       AND (ultima_consulta_en IS NULL
+         OR ultima_consulta_en <= CASE WHEN dni_no_reconocido THEN $2::timestamptz ELSE $1::timestamptz END)
+     ORDER BY ultima_consulta_en NULLS FIRST, dni LIMIT $3`,
+    [desde, desdeNoReconocidos, limite],
   );
   return rows;
 }

@@ -5,6 +5,7 @@ import type { ConsultarDni, ResultadoConsultaDni } from "./consultaDni.ts";
 
 const MINUTO_MS = 60_000;
 const ESPERA_REINTENTO_MS = 15 * MINUTO_MS;
+const ESPERA_NO_RECONOCIDO_MS = 24 * 60 * MINUTO_MS;
 const TAMANO_LOTE = 5;
 
 interface OpcionesClientes {
@@ -80,7 +81,11 @@ export function crearServicioClientes({ pool, consultarDni, ahora, limitePorMinu
       const instante = ahora();
       if (!tieneCupo(instante, true)) return;
       const desde = new Date(instante.getTime() - ESPERA_REINTENTO_MS);
-      const pendientes = await repositorio.listarPendientes(pool, desde, TAMANO_LOTE);
+      const pendientes = await repositorio.listarPendientes(pool, {
+        desde,
+        desdeNoReconocidos: new Date(instante.getTime() - ESPERA_NO_RECONOCIDO_MS),
+        limite: TAMANO_LOTE,
+      });
       for (const { dni } of pendientes) {
         if (!tieneCupo(ahora(), true)) break;
         await procesar(dni, desde);

@@ -33,9 +33,9 @@ export async function limpiarBase(pool: pg.Pool): Promise<void> {
     const tablas = await db.query<{ tabla: string }>(
       "SELECT quote_ident(tablename) AS tabla FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'pgmigrations'",
     );
-    await db.query("ALTER TABLE eventos_auditoria DISABLE TRIGGER USER");
+    for (const { tabla } of tablas.rows) await db.query(`ALTER TABLE ${tabla} DISABLE TRIGGER USER`);
     await db.query(`TRUNCATE ${tablas.rows.map((fila) => fila.tabla).join(", ")} RESTART IDENTITY CASCADE`);
-    await db.query("ALTER TABLE eventos_auditoria ENABLE TRIGGER USER");
+    for (const { tabla } of tablas.rows) await db.query(`ALTER TABLE ${tabla} ENABLE TRIGGER USER`);
   });
 }
 
