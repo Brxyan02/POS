@@ -8,6 +8,14 @@ const relojLima = new Intl.DateTimeFormat("sv-SE", {
 });
 
 export const soles = (valor: number | null) => valor === null ? "—" : moneda.format(valor / 100);
+const MONTOS = new Set(["monto", "montoInicial", "efectivoEsperado", "efectivoContado", "diferencia", "reembolsoEfectivo"]);
+
+export function cambioLegible(clave: string, valor: unknown, valores: Record<string, unknown>): [string, unknown] {
+  const nombre = clave.replace(/Centimos$/u, "");
+  const esMonto = nombre !== clave || MONTOS.has(clave) || (clave === "valor" && valores.tipo !== "PORCENTAJE");
+  return [nombre, esMonto && typeof valor === "number" ? soles(valor) : valor];
+}
+
 export const fecha = (valor: string | null) => valor === null ? "—" : calendario.format(new Date(valor));
 
 export const hoyLima = (diasAtras = 0) => horaLima(new Date(Date.now() - diasAtras * 86_400_000).toISOString()).slice(0, 10);

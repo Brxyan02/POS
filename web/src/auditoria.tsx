@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useDatos, type Pagina, type Usuario } from "./api.ts";
-import { fecha } from "./formatos.ts";
+import { cambioLegible, fecha } from "./formatos.ts";
 import { Campo, Cargando, Paginar, Tabla, Titulo, campo } from "./ui.tsx";
 
 interface Evento {
@@ -27,8 +27,10 @@ const legible = (texto: string) => {
 };
 
 function Valores({ titulo, valores, personas }: { titulo: string; valores: Record<string, unknown>; personas: Map<string, string> }) {
-  return <p><strong>{titulo}:</strong> {Object.entries(valores).map(([clave, valor]) =>
-    `${clave}: ${typeof valor === "string" ? personas.get(valor) ?? valor : JSON.stringify(valor)}`).join(" · ")}</p>;
+  return <p><strong>{titulo}:</strong> {Object.entries(valores).map(([original, bruto]) => {
+    const [clave, valor] = cambioLegible(original, bruto, valores);
+    return `${clave}: ${typeof valor === "string" ? personas.get(valor) ?? valor : JSON.stringify(valor)}`;
+  }).join(" · ")}</p>;
 }
 
 function Eventos({ consulta, personas }: { consulta: string; personas: Map<string, string> }) {
