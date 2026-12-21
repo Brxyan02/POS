@@ -54,6 +54,9 @@ jobs:
       - name: Lint
         run: pnpm lint
 
+      - name: Build web
+        run: pnpm build:web
+
       - name: Test
         run: pnpm test
         env:

@@ -22,9 +22,9 @@ const noComments = {
 };
 
 export default defineConfig(
-  { ignores: ["node_modules", "dist", "coverage"] },
+  { ignores: ["**/node_modules", "**/dist", "coverage"] },
   {
-    files: ["**/*.ts"],
+    files: ["**/*.{ts,tsx}"],
     extends: [
       js.configs.recommended,
       tseslint.configs.strictTypeChecked,

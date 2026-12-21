@@ -1,5 +1,6 @@
 import cookie from "@fastify/cookie";
 import rateLimit from "@fastify/rate-limit";
+import staticFiles from "@fastify/static";
 import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";
@@ -42,6 +43,7 @@ export interface OpcionesApp {
   ahora?: () => Date;
   consultarDni?: ConsultarDni;
   registrar?: boolean;
+  directorioWeb?: string;
 }
 
 declare module "fastify" {
@@ -82,6 +84,12 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
   });
 
   app.setErrorHandler((error, peticion, respuesta) => {
+    const ruta = peticion.url.split("?")[0];
+    if (opciones.directorioWeb !== undefined && peticion.headers.accept?.includes("text/html") === true &&
+      (ruta === "/auth/google" || ruta === "/auth/google/callback")) {
+      if (!(error instanceof ErrorDominio) && !(error instanceof z.ZodError)) peticion.log.error(error);
+      return respuesta.redirect("/?ingreso=no-disponible");
+    }
     if (error instanceof ErrorDominio) {
       return respuesta.status(ESTADOS[error.codigo]).send({ codigo: error.codigo, mensaje: error.message });
     }
@@ -125,6 +133,13 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
   registrarRutasVentas(app, { pool: opciones.pool, autenticar, clientes, ahora });
   registrarRutasAuditoria(app, { pool: opciones.pool, autenticar });
   registrarRutasReportes(app, { pool: opciones.pool, autenticar, ahora });
+
+  if (opciones.directorioWeb !== undefined) {
+    await app.register(staticFiles, {
+      root: opciones.directorioWeb, prefix: "/web/", index: false,
+    });
+    app.get("/", (_peticion, respuesta) => respuesta.sendFile("index.html"));
+  }
 
   return app;
 }
