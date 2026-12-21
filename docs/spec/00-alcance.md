@@ -26,7 +26,7 @@ Baratazo es un punto de venta (POS) para una tienda de electrónica en una sola 
 7. Productos con variantes. Cada variante tiene código interno (SKU) y código de barras.
 8. Descuentos solo creados por ADMIN, como reglas. Nunca se acumulan: gana la más favorable al cliente.
 9. Cualquier cajero puede anular una venta con motivo. La venta se conserva y muestra quién vendió y quién anuló.
-10. Login solo con Google, restringido a una lista de correos autorizados.
+10. Login con Google (correos autorizados) o con usuario y contraseña creados por un ADMIN, sin registro libre.
 11. Moneda: soles. Montos en céntimos enteros. Zona horaria America/Lima. Interfaz en español.
 12. Sin funcionamiento sin internet en v1.
 

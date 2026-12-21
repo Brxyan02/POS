@@ -4,7 +4,8 @@ import { registrarEvento } from "../../auditoria/index.ts";
 import type { Consultable } from "../../shared/base-datos/consultable.ts";
 import { conTransaccion } from "../../shared/base-datos/transaccion.ts";
 import { ErrorDominio } from "../../shared/errores.ts";
-import { modoEfectivo, modoInicial, type Modo, type Usuario } from "../dominio/usuario.ts";
+import { exigirClaveNueva, modoEfectivo, modoInicial, type Modo, type Usuario } from "../dominio/usuario.ts";
+import { cifrar, coincide } from "../infraestructura/claves.ts";
 import * as sesiones from "../infraestructura/repositorioSesiones.ts";
 import * as usuarios from "../infraestructura/repositorioUsuarios.ts";
 
@@ -22,6 +23,9 @@ export interface OpcionesSesion {
 
 const CLAVE_PRIMER_ADMIN = 4001;
 const HORAS_MAXIMAS = 12;
+const INTENTOS_MAXIMOS = 5;
+const MINUTOS_BLOQUEO = 15;
+const RECHAZO = "Usuario o contraseña incorrectos. Tras varios intentos la cuenta se bloquea 15 minutos.";
 
 export function crearServicioSesiones({ pool, correoAdminInicial, minutosInactividad, ahora }: OpcionesSesion) {
   const limitesEn = (instante: Date): sesiones.LimitesSesion => ({
@@ -44,22 +48,71 @@ export function crearServicioSesiones({ pool, correoAdminInicial, minutosInactiv
     return admin;
   }
 
+  async function abrirSesion(db: pg.PoolClient, usuario: Usuario): Promise<string> {
+    await sesiones.eliminarExpiradas(db, limitesEn(ahora()));
+    const token = randomBytes(32).toString("base64url");
+    await sesiones.crear(db, { token, usuarioId: usuario.id, modo: modoInicial(usuario.rol), ahora: ahora() });
+    await registrarEvento(db, { usuarioId: usuario.id, accion: "SESION_INICIADA", entidad: "usuario", entidadId: usuario.id });
+    return token;
+  }
+
+  function contarIntento(nombreUsuario: string) {
+    const instante = ahora();
+    return usuarios.registrarIntento(
+      pool, nombreUsuario, instante, INTENTOS_MAXIMOS, new Date(instante.getTime() + MINUTOS_BLOQUEO * 60_000),
+    );
+  }
+
+  async function alFallar(
+    intento: { id: string; intentos: number } | undefined,
+    alBloquear: (db: pg.PoolClient) => Promise<void> = () => Promise.resolve(),
+  ): Promise<void> {
+    if (intento?.intentos !== INTENTOS_MAXIMOS) return;
+    await conTransaccion(pool, async (db) => {
+      await alBloquear(db);
+      await registrarEvento(db, { usuarioId: intento.id, accion: "USUARIO_BLOQUEADO", entidad: "usuario", entidadId: intento.id });
+    });
+  }
+
   return {
+    async iniciarConClave(nombreUsuario: string, clave: string): Promise<{ token: string; usuario: Usuario }> {
+      const intento = await contarIntento(nombreUsuario);
+      if (!await coincide(clave, intento?.claveHash) || intento === undefined) {
+        await alFallar(intento);
+        throw new ErrorDominio("PROHIBIDO", RECHAZO);
+      }
+      return conTransaccion(pool, async (db) => {
+        const usuario = await usuarios.confirmarIngreso(db, intento.id, intento.claveHash);
+        if (usuario === undefined) throw new ErrorDominio("PROHIBIDO", RECHAZO);
+        return { token: await abrirSesion(db, usuario), usuario };
+      });
+    },
+
+    async cambiarClave(token: string, usuario: Usuario, actual: string, nueva: string): Promise<void> {
+      if (usuario.usuario === null) throw new ErrorDominio("PROHIBIDO", "Esa cuenta entra con Google");
+      const intento = await contarIntento(usuario.usuario);
+      if (!await coincide(actual, intento?.claveHash) || intento === undefined) {
+        await alFallar(intento, async (db) => { await sesiones.eliminarDeUsuario(db, usuario.id); });
+        throw new ErrorDominio("PROHIBIDO", "La contraseña actual no es correcta");
+      }
+      const anterior = intento.claveHash;
+      exigirClaveNueva(nueva, actual, usuario.usuario);
+      const claveHash = await cifrar(nueva);
+      await conTransaccion(pool, async (db) => {
+        if (!await usuarios.cambiarClave(db, { id: usuario.id, anterior, claveHash })) {
+          throw new ErrorDominio("CONFLICTO", "La contraseña cambió mientras tanto. Vuelve a ingresar.");
+        }
+        await sesiones.eliminarOtras(db, usuario.id, token);
+        await registrarEvento(db, { usuarioId: usuario.id, accion: "CLAVE_CAMBIADA", entidad: "usuario", entidadId: usuario.id });
+      });
+    },
+
     async iniciar(perfil: PerfilGoogle): Promise<{ token: string; usuario: Usuario }> {
       return conTransaccion(pool, async (db) => {
         const usuario =
           (await usuarios.buscarPorCorreoParaIngreso(db, perfil.correo)) ?? (await crearPrimerAdmin(db, perfil));
         if (usuario?.activo !== true) throw new ErrorDominio("PROHIBIDO", "Correo no autorizado");
-        await sesiones.eliminarExpiradas(db, limitesEn(ahora()));
-        const token = randomBytes(32).toString("base64url");
-        await sesiones.crear(db, { token, usuarioId: usuario.id, modo: modoInicial(usuario.rol), ahora: ahora() });
-        await registrarEvento(db, {
-          usuarioId: usuario.id,
-          accion: "SESION_INICIADA",
-          entidad: "usuario",
-          entidadId: usuario.id,
-        });
-        return { token, usuario };
+        return { token: await abrirSesion(db, usuario), usuario };
       });
     },
 

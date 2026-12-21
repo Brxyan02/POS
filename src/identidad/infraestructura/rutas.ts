@@ -25,12 +25,22 @@ const cuerpoCambios = z.strictObject({
   rol: z.enum(ROLES).optional(),
   activo: z.boolean().optional(),
 });
+const nombreUsuario = z.string().trim().toLowerCase().regex(/^[a-z0-9._-]{3,30}$/u);
+const clave = z.string().min(1).max(128);
+const cuerpoLocal = z.strictObject({
+  usuario: nombreUsuario,
+  nombre: z.string().trim().min(1).max(120),
+  rol: z.enum(ROLES),
+});
+const cuerpoIngreso = z.strictObject({ usuario: nombreUsuario, clave });
+const cuerpoClave = z.strictObject({ actual: clave, nueva: clave });
 const parametrosId = z.object({ id: z.uuid() });
 
 export interface OpcionesRutas {
   sesiones: ServicioSesiones;
   usuarios: ServicioUsuarios;
   autenticar: Autenticar;
+  autenticarPendiente: Autenticar;
   proveedor: ProveedorIdentidad | undefined;
   cookieSegura: boolean;
 }
@@ -44,7 +54,7 @@ function sinIndefinidos(datos: z.infer<typeof cuerpoCambios>): CambiosUsuario {
 }
 
 export function registrarRutasIdentidad(app: FastifyInstance, opciones: OpcionesRutas): void {
-  const { sesiones, usuarios, autenticar, proveedor, cookieSegura } = opciones;
+  const { sesiones, usuarios, autenticar, autenticarPendiente, proveedor, cookieSegura } = opciones;
   const base: CookieSerializeOptions = { httpOnly: true, sameSite: "lax", secure: cookieSegura };
   const limite = { config: { rateLimit: { max: 20, timeWindow: "1 minute" } } };
 
@@ -78,8 +88,24 @@ export function registrarRutasIdentidad(app: FastifyInstance, opciones: Opciones
     return respuesta.redirect("/");
   });
 
+  const limiteClave = { config: { rateLimit: { max: 10, timeWindow: "1 minute" } } };
+
+  app.post("/auth/clave", limiteClave, async (peticion, respuesta) => {
+    const datos = cuerpoIngreso.parse(peticion.body);
+    const { token } = await sesiones.iniciarConClave(datos.usuario, datos.clave);
+    respuesta.setCookie(COOKIE_SESION, token, { ...base, path: "/" });
+    return { ingreso: true };
+  });
+
+  app.put("/api/sesion/clave", limiteClave, async (peticion, respuesta) => {
+    const { token, usuario } = await autenticarPendiente(peticion);
+    const { actual, nueva } = cuerpoClave.parse(peticion.body);
+    await sesiones.cambiarClave(token, usuario, actual, nueva);
+    return respuesta.status(204).send();
+  });
+
   app.get("/api/sesion", async (peticion) => {
-    const { usuario, modo } = await autenticar(peticion);
+    const { usuario, modo } = await autenticarPendiente(peticion);
     return { usuario, modo };
   });
 
@@ -91,7 +117,7 @@ export function registrarRutasIdentidad(app: FastifyInstance, opciones: Opciones
   });
 
   app.delete("/api/sesion", async (peticion, respuesta) => {
-    const { token, usuario } = await autenticar(peticion);
+    const { token, usuario } = await autenticarPendiente(peticion);
     await sesiones.cerrar(token, usuario);
     respuesta.clearCookie(COOKIE_SESION, { path: "/" });
     return respuesta.status(204).send();
@@ -104,8 +130,15 @@ export function registrarRutasIdentidad(app: FastifyInstance, opciones: Opciones
 
   app.post("/api/usuarios", async (peticion, respuesta) => {
     const { usuario } = await autenticar(peticion);
-    const creado = await usuarios.autorizar(usuario, cuerpoUsuario.parse(peticion.body));
+    const datos = z.union([cuerpoUsuario, cuerpoLocal]).parse(peticion.body);
+    const creado = "correo" in datos ? await usuarios.autorizar(usuario, datos) : await usuarios.crearLocal(usuario, datos);
     return respuesta.status(201).send(creado);
+  });
+
+  app.post("/api/usuarios/:id/clave", async (peticion) => {
+    const { usuario } = await autenticar(peticion);
+    const { id } = parametrosId.parse(peticion.params);
+    return usuarios.restablecer(usuario, id);
   });
 
   app.patch("/api/usuarios/:id", async (peticion) => {

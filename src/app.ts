@@ -109,11 +109,12 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
     minutosInactividad: opciones.minutosInactividad,
     ahora,
   });
-  const autenticar = crearAutenticador(sesiones);
+  const { autenticar, autenticarPendiente } = crearAutenticador(sesiones);
 
   registrarRutasIdentidad(app, {
     sesiones,
     autenticar,
+    autenticarPendiente,
     usuarios: crearServicioUsuarios(opciones.pool),
     proveedor: opciones.proveedor,
     cookieSegura: opciones.origenPublico.startsWith("https://"),
