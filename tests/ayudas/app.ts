@@ -1,6 +1,7 @@
 import type { FastifyInstance, InjectOptions } from "fastify";
 import type pg from "pg";
 import { crearApp } from "../../src/app.ts";
+import { consultarDniFalso, type ConsultarDni } from "../../src/clientes/index.ts";
 import type { PerfilGoogle, ProveedorIdentidad } from "../../src/identidad/index.ts";
 import { conTransaccion } from "../../src/shared/base-datos/transaccion.ts";
 
@@ -12,7 +13,9 @@ const proveedor: ProveedorIdentidad = {
   canjear: (codigo) => Promise.resolve<PerfilGoogle>({ correo: codigo, nombre: "Persona de prueba" }),
 };
 
-export function crearAppDePrueba(pool: pg.Pool, ahora: () => Date = () => new Date()): Promise<FastifyInstance> {
+export function crearAppDePrueba(
+  pool: pg.Pool, ahora: () => Date = () => new Date(), consultarDni: ConsultarDni = consultarDniFalso,
+): ReturnType<typeof crearApp> {
   return crearApp({
     pool,
     proveedor,
@@ -21,6 +24,7 @@ export function crearAppDePrueba(pool: pg.Pool, ahora: () => Date = () => new Da
     correoAdminInicial: ADMIN,
     minutosInactividad: 30,
     ahora,
+    consultarDni,
   });
 }
 

@@ -4,6 +4,9 @@ import Fastify, { type FastifyInstance, type FastifyRequest } from "fastify";
 import type pg from "pg";
 import { z } from "zod";
 import {
+  consultarDniNoDisponible, crearServicioClientes, registrarReintentosClientes, type ConsultarDni, type ServicioClientes,
+} from "./clientes/index.ts";
+import {
   crearAutenticador,
   crearServicioSesiones,
   crearServicioUsuarios,
@@ -30,7 +33,14 @@ export interface OpcionesApp {
   correoAdminInicial: string | undefined;
   minutosInactividad: number;
   ahora?: () => Date;
+  consultarDni?: ConsultarDni;
   registrar?: boolean;
+}
+
+declare module "fastify" {
+  interface FastifyInstance {
+    clientes: ServicioClientes;
+  }
 }
 
 export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> {
@@ -70,11 +80,12 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
     return respuesta.status(500).send({ codigo: "INTERNO", mensaje: "Error interno" });
   });
 
+  const ahora = opciones.ahora ?? (() => new Date());
   const sesiones = crearServicioSesiones({
     pool: opciones.pool,
     correoAdminInicial: opciones.correoAdminInicial,
     minutosInactividad: opciones.minutosInactividad,
-    ahora: opciones.ahora ?? (() => new Date()),
+    ahora,
   });
   const autenticar = crearAutenticador(sesiones);
 
@@ -85,6 +96,14 @@ export async function crearApp(opciones: OpcionesApp): Promise<FastifyInstance> 
     proveedor: opciones.proveedor,
     cookieSegura: opciones.origenPublico.startsWith("https://"),
   });
+
+  const clientes = crearServicioClientes({
+    pool: opciones.pool,
+    consultarDni: opciones.consultarDni ?? consultarDniNoDisponible,
+    ahora,
+  });
+  app.decorate("clientes", clientes);
+  registrarReintentosClientes(app, clientes);
 
   return app;
 }
