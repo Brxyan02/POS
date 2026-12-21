@@ -18,7 +18,9 @@
     "db:up": "docker compose up -d --wait",
     "db:down": "docker compose down",
     "db:migrate": "node scripts/migrar.ts up",
-    "db:rollback": "node scripts/migrar.ts down"
+    "db:rollback": "node scripts/migrar.ts down",
+    "dev": "node --watch src/index.ts",
+    "start": "node src/index.ts"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
@@ -36,6 +38,10 @@
   },
   "packageManager": "pnpm@11.19.0",
   "dependencies": {
+    "@fastify/cookie": "^11.1.6",
+    "@fastify/rate-limit": "^11.3.0",
+    "fastify": "^5.12.10",
+    "google-auth-library": "^11.4.1",
     "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1",
     "zod": "^4.6.7"

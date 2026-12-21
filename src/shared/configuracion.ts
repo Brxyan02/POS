@@ -1,9 +1,27 @@
 import { existsSync } from "node:fs";
 import { z } from "zod";
 
+const opcional = <T extends z.ZodType>(tipo: T) =>
+  z.preprocess((valor) => (valor === "" ? undefined : valor), tipo.optional());
+
 const esquema = z.object({
   DATABASE_URL: z.url(),
   TEST_DATABASE_URL: z.url().optional(),
+  PORT: z.coerce.number().int().positive().default(3000),
+  HOST: z.string().default("127.0.0.1"),
+  PUBLIC_ORIGIN: z
+    .url()
+    .default("http://localhost:3000")
+    .transform((valor) => new URL(valor))
+    .refine((url) => url.protocol === "https:" || ["localhost", "127.0.0.1"].includes(url.hostname), {
+      error: "PUBLIC_ORIGIN must use https outside localhost",
+    })
+    .transform((url) => url.origin),
+  SESSION_SECRET: opcional(z.string().min(32)),
+  SESSION_INACTIVITY_MINUTES: z.coerce.number().int().positive().default(60),
+  ADMIN_EMAIL: opcional(z.email()),
+  GOOGLE_CLIENT_ID: opcional(z.string()),
+  GOOGLE_CLIENT_SECRET: opcional(z.string()),
 });
 
 export type Configuracion = z.infer<typeof esquema>;
