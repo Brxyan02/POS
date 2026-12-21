@@ -36,6 +36,7 @@
 - **VEN-12** El precio y el nombre de una línea no cambian aunque el catálogo cambie después.
 - **VEN-13** Un CAJERO ve solo su historial. Un ADMIN ve todas las ventas.
 - **VEN-14** Venta, anulación y descuentos aplicados generan eventos de auditoría.
+- **VEN-15** Antes de cobrar se ve el total con los descuentos vigentes, sin registrar nada.
 
 ## Contrato HTTP
 
@@ -44,12 +45,13 @@ Todas las rutas requieren una sesión autenticada. Los montos son céntimos ente
 | Ruta | Entrada | Respuesta |
 |---|---|---|
 | `POST /api/ventas` | `{ dni, lineas: [{ varianteId, cantidad }], pagos: [{ metodo, monto, recibido? }], solicitudId? }` | `201` con el detalle de la venta y `Location: /api/ventas/:id`. Puede incluir `aviso: "DNI_NO_RECONOCIDO"`. |
+| `POST /api/ventas/cotizacion` | `{ dni, lineas: [{ varianteId, cantidad }] }` | `200`, `{ lineas, descuentoVenta, totalCentimos }` con los descuentos vigentes. No registra la venta ni mueve stock o caja. Exige modo CAJA. |
 | `GET /api/ventas` | Consulta opcional `pagina` (1), `limite` (20; máximo 100) y `dni`. | `200`, `{ datos: ResumenVenta[], pagina, limite, hayMas }`, del correlativo más reciente al más antiguo. Incluye ambos estados. |
 | `GET /api/ventas/:id` | Identificador de venta. | `200` con el detalle. |
 | `GET /api/ventas/:id/comprobante` | Identificador de venta. | `200` con el detalle, `numero` (por ejemplo `I001-1`) y `nota` de falta de validez tributaria. |
 | `POST /api/ventas/:id/anulacion` | `{ motivo }` (1 a 240 caracteres, sin contar espacios externos). | `200`, `{ id, estado: "ANULADA", anulacion, reembolsoEfectivo }`. No devuelve los datos del cliente. |
 
-`ResumenVenta` contiene `id`, `serie`, `correlativo`, `estado`, `vendedorId`, `sesionCajaId`, `ocurridaEn`, `totalCentimos`, `baseImponibleCentimos` e `igvCentimos`. El detalle agrega:
+`ResumenVenta` contiene `vendedorNombre`, `anuladorNombre` (o `null`), `id`, `serie`, `correlativo`, `estado`, `vendedorId`, `sesionCajaId`, `ocurridaEn`, `totalCentimos`, `baseImponibleCentimos` e `igvCentimos`. El detalle y el comprobante incluyen `vendedorNombre`, `anulacion.usuarioNombre` y agregan:
 
 - `cliente`: `{ dni, estado }` y, si está VERIFICADO, `nombres` y `apellidos`.
 - `lineas`: `[{ varianteId, nombre, sku, cantidad, precioUnitarioCentimos, importeCentimos, descuento }]`. El importe de línea incluye el descuento ITEM; un descuento de VENTA no se reparte entre líneas.

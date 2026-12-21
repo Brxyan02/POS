@@ -123,8 +123,8 @@ export interface ConsultaVentas {
 }
 
 export async function listar(db: Consultable, vendedorId: string | null, { pagina, limite, dni }: ConsultaVentas) {
-  const { rows } = await db.query<ResumenVenta>(
-    `SELECT ${RESUMEN} FROM ventas v
+  const { rows } = await db.query<ResumenVenta & { anuladorId: string | null }>(
+    `SELECT ${RESUMEN}, a.usuario_id AS "anuladorId" FROM ventas v LEFT JOIN anulaciones_venta a ON a.venta_id = v.id
       WHERE ($1::uuid IS NULL OR v.vendedor_id = $1) AND ($2::text IS NULL OR v.dni = $2)
       ORDER BY v.correlativo DESC LIMIT $3 OFFSET $4`,
     [vendedorId, dni ?? null, limite + 1, (pagina - 1) * limite],

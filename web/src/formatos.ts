@@ -10,6 +10,9 @@ const relojLima = new Intl.DateTimeFormat("sv-SE", {
 export const soles = (valor: number | null) => valor === null ? "—" : moneda.format(valor / 100);
 export const fecha = (valor: string | null) => valor === null ? "—" : calendario.format(new Date(valor));
 
+export const hoyLima = (diasAtras = 0) => horaLima(new Date(Date.now() - diasAtras * 86_400_000).toISOString()).slice(0, 10);
+export const nombreMetodo = (metodo: string) => metodo === "EFECTIVO" ? "Efectivo" : metodo === "TARJETA" ? "Tarjeta" : "Yape";
+
 export function aCentimos(valor: string, minimo = 0, maximo = Number.MAX_SAFE_INTEGER): number {
   const [soles = "", decimales = "", ...resto] = valor.trim().replace(",", ".").split(".");
   if (!/^\d+$/u.test(soles) || (decimales !== "" && !/^\d{1,2}$/u.test(decimales)) || resto.length !== 0 || valor.trim().endsWith(".") || valor.trim().endsWith(",")) {

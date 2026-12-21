@@ -4,12 +4,15 @@ import { fileURLToPath } from "node:url";
 import type { FastifyInstance } from "fastify";
 import type pg from "pg";
 import { crearApp } from "../src/app.ts";
-import { consultarDniFalso } from "../src/clientes/index.ts";
-import type { ProveedorIdentidad } from "../src/identidad/index.ts";
+import { crearServicioCaja } from "../src/caja/index.ts";
+import { consultarDniFalso, crearServicioClientes } from "../src/clientes/index.ts";
+import type { ProveedorIdentidad, Usuario } from "../src/identidad/index.ts";
 import { migrar } from "../src/shared/base-datos/migrar.ts";
 import { crearPool } from "../src/shared/base-datos/pool.ts";
 import { conTransaccion } from "../src/shared/base-datos/transaccion.ts";
 import { cargarArchivoEnv } from "../src/shared/configuracion.ts";
+import { desplazarFecha, fechaLima } from "../src/shared/fechasLima.ts";
+import { crearServicioVentas } from "../src/ventas/index.ts";
 
 const HOST = "127.0.0.1";
 const BASE = "pos_test_demo";
@@ -42,6 +45,18 @@ const muestra = [
     { atributos: { Color: "Negro" }, precioCentimos: 10900, stock: 9, minimo: 2 },
     { atributos: { Color: "Blanco" }, precioCentimos: 11900, stock: 1, minimo: 2 },
   ] },
+];
+
+type Metodo = "EFECTIVO" | "TARJETA" | "YAPE";
+interface VentaDemo { dni: string; articulos: number[]; metodos: Metodo[]; anular?: true }
+const jornadas: { diasAtras: number; ventas: VentaDemo[] }[] = [
+  { diasAtras: 5, ventas: [{ dni: "00000001", articulos: [0], metodos: ["EFECTIVO"] }] },
+  { diasAtras: 3, ventas: [
+    { dni: "00000002", articulos: [1, 2], metodos: ["TARJETA"] },
+    { dni: "00000001", articulos: [3], metodos: ["YAPE"] },
+  ] },
+  { diasAtras: 2, ventas: [{ dni: "00000003", articulos: [2], metodos: ["EFECTIVO"], anular: true }] },
+  { diasAtras: 1, ventas: [{ dni: "00000002", articulos: [0, 3], metodos: ["EFECTIVO", "YAPE"] }] },
 ];
 
 function exigirEntornoLocal(): void {
@@ -133,6 +148,49 @@ async function sembrar(app: FastifyInstance, pool: pg.Pool): Promise<void> {
   }
 }
 
+async function sembrarVentas(pool: pg.Pool): Promise<void> {
+  const { rows: usuarios } = await pool.query<Usuario>(
+    "SELECT id, correo, nombre, rol, activo FROM usuarios WHERE correo = $1", [CAJERO],
+  );
+  const cajero = usuarios[0];
+  if (cajero === undefined) throw new Error("Falta el cajero de demo.");
+  const ocupada = await pool.query(
+    "SELECT 1 FROM ventas UNION ALL SELECT 1 FROM sesiones_caja WHERE usuario_id = $1 AND estado = 'ABIERTA' LIMIT 1", [cajero.id],
+  );
+  if (ocupada.rowCount !== 0) return;
+  const { rows: variantes } = await pool.query<{ id: string }>(
+    `SELECT v.id FROM variantes v JOIN productos p ON p.id = v.producto_id
+      WHERE p.nombre = ANY($1::text[]) AND p.activo AND v.activo AND v.stock_actual >= 3 ORDER BY v.sku LIMIT 4`,
+    [muestra.map(({ nombre }) => nombre)],
+  );
+  if (variantes.length < 4) return;
+  const hoy = fechaLima(new Date());
+  let instante = new Date();
+  const ahora = () => instante;
+  const caja = crearServicioCaja(pool, ahora);
+  const ventas = crearServicioVentas({ pool, ahora, clientes: crearServicioClientes({ pool, consultarDni: consultarDniFalso, ahora }) });
+  for (const { diasAtras, ventas: delDia } of jornadas) {
+    instante = new Date(`${desplazarFecha(hoy, -diasAtras)}T15:00:00-05:00`);
+    const sesion = await caja.abrir(cajero.id, 10_000);
+    for (const { dni, articulos, metodos, anular } of delDia) {
+      const lineas = articulos.map((indice) => {
+        const variante = variantes.at(indice);
+        if (variante === undefined) throw new Error("Falta una variante de demostración.");
+        return { varianteId: variante.id, cantidad: 1 };
+      });
+      const { totalCentimos } = await ventas.cotizar(dni, lineas);
+      const parte = Math.floor(totalCentimos / metodos.length);
+      const pagos = metodos.map((metodo, i) => ({
+        metodo, monto: i === 0 ? totalCentimos - parte * (metodos.length - 1) : parte,
+      }));
+      const venta = await ventas.cobrar(cajero.id, { dni, lineas, pagos });
+      if (anular === true) await ventas.anular(cajero.id, venta.id, "El cliente cambió de modelo (demo)");
+    }
+    const { efectivoEsperado } = await caja.consultar(cajero, sesion.id);
+    await caja.cerrar(cajero, sesion.id, efectivoEsperado);
+  }
+}
+
 exigirEntornoLocal();
 cargarArchivoEnv();
 exigirEntornoLocal();
@@ -162,6 +220,7 @@ app.get<{ Querystring: { state?: string } }>("/auth/demo", (peticion, respuesta)
 const cerrar = async () => { await app.close(); await pool.end(); };
 try {
   await sembrar(app, pool);
+  await sembrarVentas(pool);
   await app.listen({ host: HOST, port: puerto });
   for (const senal of ["SIGINT", "SIGTERM"]) process.once(senal, () => { void cerrar(); });
   process.stdout.write(`Baratazo demo: ${origen}\n`);

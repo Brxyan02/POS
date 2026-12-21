@@ -24,6 +24,13 @@ export async function esUsuarioActivoBloqueando(db: Consultable, id: string): Pr
   return resultado.rows.length === 1;
 }
 
+export async function nombresDeUsuarios(db: Consultable, ids: readonly string[]): Promise<Map<string, string>> {
+  const resultado = await db.query<Pick<Usuario, "id" | "nombre">>(
+    "SELECT id, nombre FROM usuarios WHERE id = ANY($1::uuid[])", [ids],
+  );
+  return new Map(resultado.rows.map(({ id, nombre }) => [id, nombre]));
+}
+
 export async function buscarPorIdParaActualizar(db: Consultable, id: string): Promise<Usuario | undefined> {
   const resultado = await db.query<Usuario>(`SELECT ${COLUMNAS} FROM usuarios WHERE id = $1 FOR UPDATE`, [id]);
   return resultado.rows[0];

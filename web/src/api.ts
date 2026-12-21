@@ -30,8 +30,27 @@ export interface Regla {
   varianteId: string | null; dni: string | null; valor: number; desde: string | null; hasta: string | null; activa: boolean;
 }
 
+export type MetodoPago = "EFECTIVO" | "TARJETA" | "YAPE";
+export interface Descuento { tipo: "PORCENTAJE" | "MONTO"; valor: number; descuentoCentimos: number }
+export interface LineaVenta {
+  varianteId: string; nombre: string; sku: string; cantidad: number; precioUnitarioCentimos: number; importeCentimos: number;
+  descuento: Descuento | null;
+}
+export interface Cotizacion { lineas: LineaVenta[]; descuentoVenta: Descuento | null; totalCentimos: number }
+export interface ResumenVenta {
+  id: string; serie: string; correlativo: number; estado: "COMPLETADA" | "ANULADA"; vendedorNombre: string | null;
+  anuladorNombre: string | null; ocurridaEn: string; totalCentimos: number;
+}
+export interface Comprobante extends Cotizacion {
+  id: string; numero: string; nota: string; estado: "COMPLETADA" | "ANULADA"; vendedorNombre: string | null; ocurridaEn: string;
+  baseImponibleCentimos: number; igvCentimos: number;
+  cliente: { dni: string; estado: "VERIFICADO" | "PENDIENTE"; nombres?: string; apellidos?: string };
+  pagos: { metodo: MetodoPago; monto: number; recibido: number | null; vuelto: number | null }[];
+  anulacion: { usuarioNombre: string | null; motivo: string; ocurridaEn: string } | null;
+}
+
 export class ErrorApi extends Error {
-  constructor(public estado: number, mensaje: string) { super(mensaje); }
+  constructor(public estado: number, mensaje: string, public ubicacion: string | null = null) { super(mensaje); }
 }
 
 let alExpirar: (() => void) | undefined;
@@ -56,7 +75,7 @@ export async function api<T = unknown>(ruta: string, metodo = "GET", datos?: unk
     const mensaje = typeof error === "object" && error !== null && "mensaje" in error && typeof error.mensaje === "string"
       ? error.mensaje : "No se pudo completar la solicitud.";
     if (respuesta.status === 401 && (ruta !== "/api/sesion" || metodo !== "GET")) alExpirar?.();
-    throw new ErrorApi(respuesta.status, mensaje);
+    throw new ErrorApi(respuesta.status, mensaje, respuesta.headers.get("location"));
   }
   return (respuesta.status === 204 ? undefined : await respuesta.json()) as T;
 }

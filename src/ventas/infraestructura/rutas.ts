@@ -16,9 +16,11 @@ const pago = z.union([
   z.strictObject({ metodo: z.literal("EFECTIVO"), monto: centimos, recibido: centimos.optional() }),
   z.strictObject({ metodo: z.enum(["TARJETA", "YAPE"]), monto: centimos }),
 ]);
+const lineas = z.array(z.strictObject({ varianteId: uuid, cantidad: z.number().int().min(1).max(2_147_483_647) })).min(1).max(100);
+const cotizacion = z.strictObject({ dni, lineas });
 const cobro = z.strictObject({
   dni,
-  lineas: z.array(z.strictObject({ varianteId: uuid, cantidad: z.number().int().min(1).max(2_147_483_647) })).min(1).max(100),
+  lineas,
   pagos: z.array(pago).min(1).max(20),
   solicitudId: uuid.optional(),
 });
@@ -51,6 +53,13 @@ export function registrarRutasVentas(app: FastifyInstance, { pool, autenticar, c
   app.get(`${RUTA}/:id/comprobante`, async (peticion) => {
     const { usuario } = await autenticar(peticion);
     return servicio.comprobante(usuario, parametros.parse(peticion.params).id);
+  });
+
+  app.post(`${RUTA}/cotizacion`, async (peticion) => {
+    const { modo } = await autenticar(peticion);
+    if (modo !== "CAJA") throw new ErrorDominio("PROHIBIDO", "Activa el modo caja para cobrar");
+    const datos = cotizacion.parse(peticion.body);
+    return servicio.cotizar(datos.dni, datos.lineas);
   });
 
   app.post(RUTA, async (peticion, respuesta) => {
