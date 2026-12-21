@@ -28,3 +28,11 @@ Un cliente es una persona identificada por su DNI. No hay formulario de registro
 - **CLI-06** Un DNI que RENIEC no reconoce deja el cliente PENDIENTE y avisa al cajero.
 - **CLI-07** Se puede consultar el historial de compras de un cliente por su DNI.
 - **CLI-08** Superado el límite de consultas, el sistema trata la consulta como si RENIEC no respondiera.
+
+## Integración técnica
+
+- No hay un endpoint independiente de consulta ni de alta. El cobro en `ventas` usará `asegurarCliente(dni)` del servicio de clientes. Devuelve el cliente con estado `VERIFICADO` o `PENDIENTE` y, si el último resultado del proveedor fue un 404, el aviso `DNI_NO_RECONOCIDO`.
+- El adaptador HTTP sigue el [contrato DNI de Decolecta](https://decolecta.gitbook.io/docs/servicios/integrations-2): configurar `RENIEC_API_URL` con el endpoint HTTPS completo `https://api.decolecta.com/v1/reniec/dni` y `RENIEC_API_TOKEN` con la credencial. La documentación confirma el formato de éxito y no documenta el código para DNI desconocido; el adaptador interpreta un 404 como no reconocido y cualquier otro error, incluido un 400 o 429, como indisponibilidad. No se comprobó con el servicio en vivo.
+- En `pnpm dev` y en las pruebas se usa un adaptador falso. Fuera de esos entornos, si no se configuró el proveedor, los clientes quedan pendientes en lugar de recibir datos ficticios.
+- Se espera hasta 2 segundos por consulta y se permiten 10 consultas por minuto por instancia, con cinco de ellas reservadas para reintentos. El proceso revisa hasta cinco pendientes cada minuto y espera 15 minutos entre consultas de un mismo DNI. Un DNI que aún no se envió por falta de cupo puede reintentarse en cuanto haya cupo. Antes de desplegar réplicas habrá que compartir el cupo y coordinar los reintentos entre instancias.
+- El historial por DNI (CLI-07), la prueba de la venta completa (CLI-03) y la reimpresión del comprobante se integrarán en `ventas`.
