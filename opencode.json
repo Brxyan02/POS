@@ -2,29 +2,14 @@
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
     "servers": {
-      "context7": {
-        "type": "remote",
-        "url": "https://mcp.context7.com/mcp"
-      },
-      "playwright": {
-        "type": "local",
-        "command": [
-          "/usr/bin/npx",
-          "-y",
-          "@playwright/mcp@latest",
-          "--headless",
-          "--isolated"
-        ]
-      },
       "serena": {
         "type": "local",
         "command": [
-          "/home/brxyan02/.local/bin/serena",
+          "serena",
           "start-mcp-server",
           "--context",
           "ide",
-          "--project",
-          "/home/brxyan02/Desktop/brayan-projects/POS",
+          "--project-from-cwd",
           "--enable-web-dashboard",
           "false"
         ]
